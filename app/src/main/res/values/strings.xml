@@ -4735,6 +4735,10 @@
     <string name="library_filter_added">Added</string>
     <string name="library_filter">Filter</string>
     <string name="library_tags">Tags</string>
+    <string name="library_tags_manage">Manage tags</string>
+    <string name="library_tags_manage_hint">Rename or delete the tags of your custom games.</string>
+    <string name="library_tags_search">Search or type a new tag</string>
+    <string name="library_tags_delete_body">It comes off every game that has it. The games stay.</string>
     <string name="library_random">Random game</string>
     <string name="library_filter_installed">Installed only</string>
     <string name="library_filter_all_owned">All owned games</string>

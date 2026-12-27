@@ -4166,6 +4166,10 @@
     <string name="library_filter_added">Přidané</string>
     <string name="library_filter">Filtr</string>
     <string name="library_tags">Štítky</string>
+    <string name="library_tags_manage">Spravovat štítky</string>
+    <string name="library_tags_manage_hint">Přejmenujte nebo smažte štítky vlastních her.</string>
+    <string name="library_tags_search">Hledejte nebo napište nový štítek</string>
+    <string name="library_tags_delete_body">Odebere se ze všech her, které ho mají. Hry zůstanou.</string>
     <string name="library_random">Náhodná hra</string>
     <string name="library_filter_installed">Jen nainstalované</string>
     <string name="library_filter_all_owned">Všechny vlastněné hry</string>

@@ -531,8 +531,11 @@ object SessionPrefs {
 
     fun libraryTags(context: Context): Set<String> = prefs(context).getStringSet("libraryTags", null)?.toSet().orEmpty()
 
-    fun setLibraryTags(context: Context, tags: Set<String>) {
-        prefs(context).edit().putStringSet("libraryTags", tags.toSet()).apply()
+    /** Null until the user first changes a tag: the common ones are offered until then. */
+    fun libraryTagNames(context: Context): Set<String>? = prefs(context).getStringSet("libraryTagNames", null)?.toSet()
+
+    fun setLibraryTags(context: Context, tags: Set<String>, names: Set<String>) {
+        prefs(context).edit().putStringSet("libraryTags", tags.toSet()).putStringSet("libraryTagNames", names.toSet()).apply()
     }
 
     fun storesTabOrderCustomized(context: Context): Boolean =

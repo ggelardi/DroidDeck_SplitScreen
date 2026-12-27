@@ -10,6 +10,8 @@ import com.droiddeck.launcher.session.SessionPrefs
 internal object LibraryTags {
     var byGame by mutableStateOf<Map<String, Set<String>>>(emptyMap())
         private set
+    var names by mutableStateOf<List<String>>(emptyList())
+        private set
     var filter by mutableStateOf<String?>(null)
     private var loaded = false
 
@@ -17,21 +19,51 @@ internal object LibraryTags {
         if (loaded) return
         loaded = true
         byGame = decodeTags(SessionPrefs.libraryTags(context))
+        names = sortedTags((SessionPrefs.libraryTagNames(context) ?: COMMON_TAGS) + byGame.values.flatten())
     }
 
-    fun toggle(context: Context, key: String, tag: String) = save(context, key, toggled(byGame[key].orEmpty(), tag))
-
-    fun add(context: Context, key: String, typed: String) {
-        val tag = tagFor(typed, tagNames(byGame)) ?: return
-        save(context, key, byGame[key].orEmpty() + tag)
-    }
-
-    private fun save(context: Context, key: String, tags: Set<String>) {
+    fun toggle(context: Context, key: String, tag: String) {
         load(context)
-        byGame = if (tags.isEmpty()) byGame - key else byGame + (key to tags)
-        SessionPrefs.setLibraryTags(context, encodeTags(byGame))
+        save(context, names, tagged(byGame, key, toggled(byGame[key].orEmpty(), tag)))
+    }
+
+    /** Puts [typed] on the game, as a new tag unless one goes by that name. */
+    fun add(context: Context, key: String, typed: String) {
+        load(context)
+        val tag = tagFor(typed, names) ?: return
+        save(context, names + tag, tagged(byGame, key, byGame[key].orEmpty() + tag))
+    }
+
+    fun rename(context: Context, tag: String, typed: String) {
+        load(context)
+        val others = names - tag
+        val next = tagFor(typed, others) ?: return
+        save(context, others + next, renamedTag(byGame, tag, next))
+        if (filter == tag) filter = next
+    }
+
+    fun delete(context: Context, tag: String) {
+        load(context)
+        save(context, names - tag, withoutTag(byGame, tag))
+        if (filter == tag) filter = null
+    }
+
+    private fun save(context: Context, tags: List<String>, games: Map<String, Set<String>>) {
+        names = sortedTags(tags)
+        byGame = games
+        SessionPrefs.setLibraryTags(context, encodeTags(games), names.toSet())
     }
 }
+
+internal val COMMON_TAGS = listOf(
+    "Action", "Adventure", "Arcade", "Beat 'em up", "Board game", "Building", "Bullet hell", "Card game", "Casual", "City builder",
+    "Co-op", "Competitive", "Crafting", "Dating sim", "Deckbuilder", "Dungeon crawler", "Educational", "Family", "Farming", "Fighting",
+    "First-person", "FPS", "Hack and slash", "Hidden object", "Horror", "Idle", "Indie", "JRPG", "Management", "Metroidvania", "MMO",
+    "Multiplayer", "Music", "Mystery", "Open world", "Party", "Pinball", "Platformer", "Point and click", "Puzzle", "Racing", "Retro",
+    "Rhythm", "Roguelike", "Roguelite", "RPG", "RTS", "Sandbox", "Shoot 'em up", "Shooter", "Simulation", "Single-player",
+    "Souls-like", "Sports", "Stealth", "Strategy", "Survival", "Tactical", "Third-person", "Tower defense", "Turn-based",
+    "Visual novel", "VR", "Walking simulator",
+)
 
 private const val SEPARATOR = '\t'
 private const val TAG_LENGTH = 30
@@ -42,8 +74,26 @@ internal fun encodeTags(byGame: Map<String, Set<String>>): Set<String> =
 internal fun decodeTags(saved: Set<String>): Map<String, Set<String>> =
     saved.filter { SEPARATOR in it }.groupBy({ it.substringBefore(SEPARATOR) }, { it.substringAfter(SEPARATOR) }).mapValues { it.value.toSet() }
 
-internal fun tagNames(byGame: Map<String, Set<String>>): List<String> =
-    byGame.values.flatten().distinct().sortedWith(String.CASE_INSENSITIVE_ORDER)
+internal fun sortedTags(tags: Collection<String>): List<String> =
+    tags.sortedWith(String.CASE_INSENSITIVE_ORDER).distinctBy { it.lowercase() }
+
+internal fun tagged(byGame: Map<String, Set<String>>, key: String, tags: Set<String>): Map<String, Set<String>> =
+    if (tags.isEmpty()) byGame - key else byGame + (key to tags)
+
+internal fun renamedTag(byGame: Map<String, Set<String>>, from: String, to: String): Map<String, Set<String>> =
+    byGame.mapValues { (_, tags) -> if (from in tags) tags - from + to else tags }
+
+internal fun withoutTag(byGame: Map<String, Set<String>>, tag: String): Map<String, Set<String>> =
+    byGame.mapValues { (_, tags) -> tags - tag }.filterValues { it.isNotEmpty() }
+
+/** The tags the picker lists for [query]: those a word of which starts with it come first. */
+internal fun searchTags(names: List<String>, query: String): List<String> {
+    val q = query.trim()
+    if (q.isEmpty()) return names
+    val (starts, rest) = names.filter { it.contains(q, ignoreCase = true) }
+        .partition { name -> name.split(' ', '-').any { it.startsWith(q, ignoreCase = true) } || name.startsWith(q, ignoreCase = true) }
+    return starts + rest
+}
 
 /** The tag [typed] stands for: one in use keeps its spelling, so "rpg" joins "RPG". */
 internal fun tagFor(typed: String, known: List<String>): String? {
@@ -56,5 +106,5 @@ internal fun taggable(entry: LibraryEntry): Boolean = entry.source == Library.AD
 /** How many of [entries] carry each tag, in the order the filter lists them. */
 internal fun tagCounts(entries: List<LibraryEntry>, byGame: Map<String, Set<String>>): List<Pair<String, Int>> {
     val used = entries.filter(::taggable).associate { it.favoriteKey to byGame[it.favoriteKey].orEmpty() }
-    return tagNames(used).map { tag -> tag to used.values.count { tag in it } }
+    return sortedTags(used.values.flatten()).map { tag -> tag to used.values.count { tag in it } }
 }

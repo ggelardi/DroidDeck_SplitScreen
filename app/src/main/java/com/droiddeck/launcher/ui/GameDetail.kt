@@ -294,7 +294,7 @@ internal fun GameDetail(
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Spacer(Modifier.height(if (narrow) 8.dp else 20.dp))
                     GameTitle(title, game?.logo ?: item?.logoUrl, if (narrow) 30.sp else 40.sp)
-                    GameStatusLine(source, game, item, installed, download?.location ?: failed?.location)
+                    GameStatusLine(source, game, item, installed, download?.location ?: failed?.location, tags = favoriteKey.takeIf { !s.shortcutPicker && game?.source == Library.ADDED })
                     if (!failed?.error.isNullOrBlank()) Text(
                         failed!!.error!!, fontSize = 13.sp, lineHeight = 17.sp, fontWeight = FontWeight.Medium,
                         color = MaterialTheme.colorScheme.error, maxLines = 3, overflow = TextOverflow.Ellipsis,
@@ -341,11 +341,8 @@ internal fun GameDetail(
                     Box(Modifier.fillMaxWidth().onFocusChanged { if (inPanel && !it.hasFocus) dropped++; inPanel = it.hasFocus }.testTag("game-tab-${tab.name.lowercase()}")) {
                         CompositionLocalProvider(LocalRevealChecked provides false) {
                             when (tab) {
-                                GameTab.ABOUT -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                    AboutTab(developer, publisher, releaseDate, description, scores, stacked) {
-                                        if (!s.shortcutPicker) GameResourcesRow(title.takeUnless { it == id }.orEmpty(), game, store, id, item, listed, installed, resolvedStoreUrl)
-                                    }
-                                    if (!s.shortcutPicker && game?.source == Library.ADDED) TagsPanel(favoriteKey)
+                                GameTab.ABOUT -> AboutTab(developer, publisher, releaseDate, description, scores, stacked) {
+                                    if (!s.shortcutPicker) GameResourcesRow(title.takeUnless { it == id }.orEmpty(), game, store, id, item, listed, installed, resolvedStoreUrl)
                                 }
                                 GameTab.ACHIEVEMENTS -> achievementState?.let { st -> AchievementsTab(StoreAchievements.forSource(store?.id)?.label.orEmpty(), st) }
                                 GameTab.LAUNCH -> if (game != null) LaunchTab(game, s, a, hopRail)
@@ -375,7 +372,7 @@ internal fun SourceBadge(source: String) {
 }
 
 @Composable
-private fun GameStatusLine(source: String, game: Library.SteamGame?, item: CatalogItem?, installed: InstalledStoreGame?, downloadAt: String?) {
+private fun GameStatusLine(source: String, game: Library.SteamGame?, item: CatalogItem?, installed: InstalledStoreGame?, downloadAt: String?, tags: String? = null) {
     val ctx = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
@@ -401,11 +398,12 @@ private fun GameStatusLine(source: String, game: Library.SteamGame?, item: Catal
         SourceBadge(source)
         if (where.isNotBlank()) StatusChip(where)
         if (size != null) StatusChip(formatBytes(size))
+        if (tags != null) TagChips(tags)
     }
 }
 
 @Composable
-private fun StatusChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, tint: Color? = null) {
+internal fun StatusChip(text: String, icon: androidx.compose.ui.graphics.vector.ImageVector? = null, tint: Color? = null) {
     val colors = MaterialTheme.colorScheme
     Row(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -1113,26 +1111,6 @@ private fun StoreLaunchOptions(folder: File, a: FrontEndActions) {
 
 internal fun canEditSteamLaunchOptions(game: Library.SteamGame, shortcutPicker: Boolean): Boolean =
     !shortcutPicker && game.source == Library.SOURCE_STEAM && game.library != Library.ADDED
-
-@Composable
-private fun TagsPanel(key: String) {
-    val ctx = LocalContext.current
-    remember { LibraryTags.load(ctx) }
-    var adding by remember(key) { mutableStateOf(false) }
-    val own = LibraryTags.byGame[key].orEmpty()
-    Column(Modifier.fillMaxWidth().tabPanel(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-        SectionLabel(stringResource(R.string.library_tags))
-        // A tag leaves the list with its last game, but not under the finger that just switched it off here.
-        val seen = remember(key) { mutableStateOf(emptySet<String>()) }
-        val names = tagNames(LibraryTags.byGame + (key to own + seen.value))
-        for (tag in names) MenuItem(tag, checked = tag in own) {
-            seen.value += tag
-            LibraryTags.toggle(ctx, key, tag)
-        }
-        MenuItem(stringResource(R.string.stores_itch_tag_add), checked = false, modifier = Modifier.testTag("game-tag-add")) { adding = true }
-    }
-    if (adding) TextEntryDialog(stringResource(R.string.stores_itch_tag_add), "", onDismiss = { adding = false }) { LibraryTags.add(ctx, key, it) }
-}
 
 @Composable
 private fun ShortcutFields(game: Library.SteamGame, folder: File) {

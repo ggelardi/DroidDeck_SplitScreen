@@ -4128,6 +4128,10 @@
     <string name="library_filter_added">Agregados</string>
     <string name="library_filter">Filtro</string>
     <string name="library_tags">Etiquetas</string>
+    <string name="library_tags_manage">Administrar etiquetas</string>
+    <string name="library_tags_manage_hint">Cambia el nombre o elimina las etiquetas de tus juegos personalizados.</string>
+    <string name="library_tags_search">Busca o escribe una etiqueta nueva</string>
+    <string name="library_tags_delete_body">Se quitará de todos los juegos que la tengan. Los juegos se conservan.</string>
     <string name="library_random">Juego aleatorio</string>
     <string name="library_filter_installed">Solo instalados</string>
     <string name="library_filter_all_owned">Todos los juegos que tienes</string>

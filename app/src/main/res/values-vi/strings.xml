@@ -4065,6 +4065,10 @@
     <string name="library_filter_added">Đã thêm</string>
     <string name="library_filter">Bộ lọc</string>
     <string name="library_tags">Thẻ</string>
+    <string name="library_tags_manage">Quản lý thẻ</string>
+    <string name="library_tags_manage_hint">Đổi tên hoặc xóa thẻ của các trò chơi tùy chỉnh.</string>
+    <string name="library_tags_search">Tìm hoặc nhập thẻ mới</string>
+    <string name="library_tags_delete_body">Thẻ sẽ được gỡ khỏi mọi trò chơi có thẻ này. Trò chơi vẫn còn.</string>
     <string name="library_random">Trò chơi ngẫu nhiên</string>
     <string name="library_filter_installed">Chỉ đã cài</string>
     <string name="library_filter_all_owned">Tất cả game đã sở hữu</string>

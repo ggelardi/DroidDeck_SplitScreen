@@ -4092,6 +4092,10 @@
     <string name="library_filter_added">Hinzugefügt</string>
     <string name="library_filter">Filter</string>
     <string name="library_tags">Tags</string>
+    <string name="library_tags_manage">Tags verwalten</string>
+    <string name="library_tags_manage_hint">Tags deiner eigenen Spiele umbenennen oder löschen.</string>
+    <string name="library_tags_search">Suchen oder neuen Tag eingeben</string>
+    <string name="library_tags_delete_body">Er wird von allen Spielen entfernt, die ihn haben. Die Spiele bleiben.</string>
     <string name="library_random">Zufälliges Spiel</string>
     <string name="library_filter_installed">Nur installierte</string>
     <string name="library_filter_all_owned">Alle eigenen Spiele</string>

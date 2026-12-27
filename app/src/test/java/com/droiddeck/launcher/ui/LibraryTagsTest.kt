@@ -24,7 +24,26 @@ class LibraryTagsTest {
     }
 
     @Test fun namesAreListedOnceInAlphabeticalOrder() {
-        assertEquals(listOf("Action", "co-op", "RPG"), tagNames(mapOf("a" to setOf("RPG", "co-op"), "b" to setOf("RPG", "Action"))))
+        assertEquals(listOf("Action", "co-op", "RPG"), sortedTags(listOf("RPG", "co-op", "RPG", "rpg", "Action")))
+        assertEquals(COMMON_TAGS, sortedTags(COMMON_TAGS))
+    }
+
+    @Test fun renamingMovesEveryGameAndJoinsATagThatExists() {
+        val tags = mapOf("a" to setOf("RPG", "Action"), "b" to setOf("JRPG"), "c" to setOf("Horror"))
+        assertEquals(
+            mapOf("a" to setOf("Action", "JRPG"), "b" to setOf("JRPG"), "c" to setOf("Horror")), renamedTag(tags, "RPG", "JRPG"),
+        )
+    }
+
+    @Test fun deletingTakesTheTagOffEveryGame() {
+        assertEquals(mapOf("a" to setOf("Action")), withoutTag(mapOf("a" to setOf("RPG", "Action"), "b" to setOf("RPG")), "RPG"))
+    }
+
+    @Test fun searchingPutsWordsThatStartWithTheQueryFirst() {
+        assertEquals(listOf("RPG", "JRPG"), searchTags(listOf("Action", "JRPG", "RPG"), "rp"))
+        assertEquals(listOf("Visual novel"), searchTags(COMMON_TAGS, "nov"))
+        assertEquals(COMMON_TAGS, searchTags(COMMON_TAGS, " "))
+        assertEquals(emptyList<String>(), searchTags(COMMON_TAGS, "zzz"))
     }
 
     @Test fun theFilterCountsOnlyCustomGamesThatAreStillListed() {
