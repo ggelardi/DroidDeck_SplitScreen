@@ -313,7 +313,9 @@ internal fun GameDetail(
                                 GameActions(store, id, game, item, installed, s, a, Modifier.focusRequester(lead), compactMenu = stacked, inStore = inStore, part = ActionPart.LEAD)
                             }
                             ShaderPrepProgress(game, Modifier.weight(1f))
+                            if (!narrow) PlayTimeNote(game)
                         }
+                        if (narrow) PlayTimeNote(game, Modifier.padding(top = 10.dp))
                         Spacer(Modifier.height(LeadGap - ActionGap))
                         GameCapsule(scores) { GameActions(store, id, game, item, installed, s, a, Modifier, compactMenu = stacked, inStore = inStore, part = ActionPart.REST) }
                     }
@@ -411,6 +413,17 @@ internal fun StatusChip(text: String, icon: androidx.compose.ui.graphics.vector.
     ) {
         if (icon != null) Icon(icon, contentDescription = null, tint = tint ?: colors.onBackground.copy(alpha = 0.85f), modifier = Modifier.size(13.dp))
         Text(text, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground.copy(alpha = 0.9f), maxLines = 1)
+    }
+}
+
+@Composable
+private fun PlayTimeNote(game: Library.SteamGame?, modifier: Modifier = Modifier) {
+    val ctx = LocalContext.current
+    val time = remember(game) { game?.let { PlayTime.of(ctx, it) }?.let { PlayTime.label(it) } } ?: return
+    val colors = MaterialTheme.colorScheme
+    Column(modifier) {
+        Text(stringResource(R.string.game_install_play_time), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
+        Text(time, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, color = colors.onBackground, maxLines = 1)
     }
 }
 
