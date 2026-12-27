@@ -2,7 +2,9 @@ package com.droiddeck.launcher.ui
 
 import com.droiddeck.launcher.frontend.Library
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class LibraryTagsTest {
@@ -46,9 +48,19 @@ class LibraryTagsTest {
         assertEquals(emptyList<String>(), searchTags(COMMON_TAGS, "zzz"))
     }
 
-    @Test fun theFilterCountsOnlyCustomGamesThatAreStillListed() {
-        val tags = mapOf("app:-5" to setOf("RPG", "Co-op"), "app:-6" to setOf("RPG"), "app:-7" to setOf("Gone"), "app:-8" to setOf("Store"))
-        val listed = listOf(game(-5), game(-6), game(-8, source = "gog"))
-        assertEquals(listOf("Co-op" to 1, "RPG" to 2), tagCounts(listed, tags))
+    @Test fun theFilterCountsOnlyTheGamesThatAreListed() {
+        val tags = mapOf("app:-5" to setOf("RPG", "Co-op"), "app:-6" to setOf("RPG"), "app:-7" to setOf("Gone"))
+        assertEquals(listOf("Co-op" to 1, "RPG" to 2), tagCounts(listOf(game(-5), game(-6, source = "gog"), game(-8)), tags))
+        assertEquals(emptyList<Pair<String, Int>>(), tagCounts(listOf(game(-8)), tags))
+    }
+
+    @Test fun severalTagsKeepTheGamesWithAllOfThemOrWithAny() {
+        val picked = setOf("RPG", "Unfinished")
+        assertTrue(keepsTags(picked, matchAll = true, own = setOf("RPG", "Unfinished", "Co-op")))
+        assertFalse(keepsTags(picked, matchAll = true, own = setOf("RPG")))
+        assertTrue(keepsTags(picked, matchAll = false, own = setOf("RPG")))
+        assertFalse(keepsTags(picked, matchAll = false, own = setOf("Co-op")))
+        assertTrue(keepsTags(emptySet(), matchAll = true, own = emptySet()))
+        assertTrue(keepsTags(emptySet(), matchAll = false, own = emptySet()))
     }
 }

@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.droiddeck.launcher.frontend.Library
 import com.droiddeck.launcher.session.SessionPrefs
 
 internal object LibraryTags {
@@ -12,7 +11,11 @@ internal object LibraryTags {
         private set
     var names by mutableStateOf<List<String>>(emptyList())
         private set
-    var filter by mutableStateOf<String?>(null)
+    /** The tags picked in each section of the library: another section starts unfiltered. */
+    var filters by mutableStateOf<Map<String, Set<String>>>(emptyMap())
+        private set
+    /** Whether a game needs every picked tag, or any one of them. */
+    var matchAll by mutableStateOf(true)
     private var loaded = false
 
     fun load(context: Context) {
@@ -34,18 +37,27 @@ internal object LibraryTags {
         save(context, names + tag, tagged(byGame, key, byGame[key].orEmpty() + tag))
     }
 
+    fun clear(context: Context, key: String) {
+        load(context)
+        save(context, names, byGame - key)
+    }
+
+    fun setFilter(source: String, tags: Set<String>) {
+        filters = tagged(filters, source, tags)
+    }
+
     fun rename(context: Context, tag: String, typed: String) {
         load(context)
         val others = names - tag
         val next = tagFor(typed, others) ?: return
         save(context, others + next, renamedTag(byGame, tag, next))
-        if (filter == tag) filter = next
+        filters = renamedTag(filters, tag, next)
     }
 
     fun delete(context: Context, tag: String) {
         load(context)
         save(context, names - tag, withoutTag(byGame, tag))
-        if (filter == tag) filter = null
+        filters = withoutTag(filters, tag)
     }
 
     private fun save(context: Context, tags: List<String>, games: Map<String, Set<String>>) {
@@ -101,10 +113,11 @@ internal fun tagFor(typed: String, known: List<String>): String? {
     return if (tag.isEmpty()) null else known.firstOrNull { it.equals(tag, ignoreCase = true) } ?: tag
 }
 
-internal fun taggable(entry: LibraryEntry): Boolean = entry.source == Library.ADDED && entry.game != null
+internal fun keepsTags(picked: Set<String>, matchAll: Boolean, own: Set<String>): Boolean =
+    picked.isEmpty() || if (matchAll) own.containsAll(picked) else picked.any { it in own }
 
 /** How many of [entries] carry each tag, in the order the filter lists them. */
 internal fun tagCounts(entries: List<LibraryEntry>, byGame: Map<String, Set<String>>): List<Pair<String, Int>> {
-    val used = entries.filter(::taggable).associate { it.favoriteKey to byGame[it.favoriteKey].orEmpty() }
-    return sortedTags(used.values.flatten()).map { tag -> tag to used.values.count { tag in it } }
+    val used = entries.associate { it.favoriteKey to byGame[it.favoriteKey].orEmpty() }.values
+    return sortedTags(used.flatten()).map { tag -> tag to used.count { tag in it } }
 }

@@ -1,15 +1,20 @@
 package com.droiddeck.launcher.ui
 
 import androidx.compose.foundation.LocalIndication
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
@@ -17,6 +22,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.FilterAlt
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -31,18 +38,21 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.droiddeck.launcher.R
 
-/** The game's tags beside its size, and the way to change them: one stop for a controller, however many tags there are. */
+/** The game's tags and the way to change them, laid out by the caller. A tag answers to touch only, so a controller has one stop here. */
 @Composable
 internal fun TagChips(key: String) {
     val ctx = LocalContext.current
@@ -52,18 +62,18 @@ internal fun TagChips(key: String) {
     val src = remember { MutableInteractionSource() }
     val hot = rememberHot(src)
     val open = { picking = true }
-    Row(
-        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.testTag("game-tags").clip(CircleShape).glideBorder(hot, CircleShape, pal.signal)
+    for (tag in sortedTags(LibraryTags.byGame[key].orEmpty())) {
+        Box(Modifier.clip(CircleShape).focusProperties { canFocus = false }.clickable(role = Role.Button, onClick = open)) { StatusChip(tag) }
+    }
+    Box(
+        Modifier.testTag("game-tags").clip(CircleShape).glideBorder(hot, CircleShape, pal.signal)
             .hoverable(src).clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Button, onClick = open)
             .controllerConfirm(onClick = open),
-    ) {
-        for (tag in sortedTags(LibraryTags.byGame[key].orEmpty())) StatusChip(tag)
-        StatusChip(stringResource(R.string.library_tags), Icons.Filled.Add)
-    }
+    ) { StatusChip(stringResource(R.string.library_tags), Icons.Filled.Add) }
     if (picking) TagPickerDialog(key) { picking = false }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun TagPickerDialog(key: String, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
@@ -101,13 +111,65 @@ private fun TagPickerDialog(key: String, onDismiss: () -> Unit) {
                 }
             }
         }
-        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            SecondaryButton(stringResource(R.string.library_tags_clear), enabled = own.isNotEmpty(), compact = true) { LibraryTags.clear(ctx, key) }
             SecondaryButton(stringResource(R.string.library_tags_manage), compact = true) { managing = true }
-            Spacer(Modifier.weight(1f))
             SecondaryButton(stringResource(R.string.common_ok), compact = true, onClick = close)
         }
     }
     if (managing) ManageTagsDialog { managing = false }
+}
+
+@Composable
+internal fun TagFilterButton(source: String, tags: List<Pair<String, Int>>) {
+    val pal = LocalPalette.current
+    val picked = LibraryTags.filters[source].orEmpty().filter { tag -> tags.any { it.first == tag } }
+    var open by remember(source) { mutableStateOf(false) }
+    val label = stringResource(R.string.stores_itch_tag_title) + " · " + picked.joinToString(", ").ifEmpty { stringResource(R.string.stores_tab_all) }
+    Box {
+        HeaderIconButton(label, Icons.Filled.FilterAlt, "library-tags") { open = true }
+        if (picked.isNotEmpty()) Text(
+            picked.size.toString(), fontSize = 10.sp, lineHeight = 14.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, color = pal.onSignal,
+            modifier = Modifier.align(Alignment.TopEnd).clip(CircleShape).background(pal.signal).widthIn(min = 14.dp).padding(horizontal = 3.dp),
+        )
+    }
+    if (open) TagFilterDialog(source, tags) { open = false }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun TagFilterDialog(source: String, tags: List<Pair<String, Int>>, onDismiss: () -> Unit) {
+    val shown = rememberShown(onDismiss)
+    val close = { shown.targetState = false }
+    val first = remember { FocusRequester() }
+    val picked = LibraryTags.filters[source].orEmpty()
+    LaunchedEffect(Unit) { focusWithinFrames({ false }) { first } }
+    AppDialog(shown, close, "tagFilter", wide = false, maxWidth = 460.dp, scrollable = false) {
+        DialogTitleRow(stringResource(R.string.stores_itch_tag_title), onClose = close)
+        CompositionLocalProvider(LocalRevealChecked provides false) {
+            Column(Modifier.fillMaxWidth()) {
+                MenuItem(stringResource(R.string.library_tags_match_all), checked = LibraryTags.matchAll) { LibraryTags.matchAll = true }
+                MenuItem(stringResource(R.string.library_tags_match_any), checked = !LibraryTags.matchAll) { LibraryTags.matchAll = false }
+            }
+            HorizontalDivider(color = LocalPalette.current.line)
+            LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).testTag("tag-filter")) {
+                itemsIndexed(tags, key = { _, tag -> tag.first }) { i, (tag, games) ->
+                    MenuItem("$tag ($games)", checked = tag in picked, focusRequester = if (i == 0) first else null) {
+                        LibraryTags.setFilter(source, toggled(picked, tag))
+                    }
+                }
+            }
+        }
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            // Next to no game has every tag, so picking them all asks for the games with any.
+            SecondaryButton(stringResource(R.string.soundtracks_select_all), compact = true) {
+                LibraryTags.matchAll = false
+                LibraryTags.setFilter(source, tags.map { it.first }.toSet())
+            }
+            SecondaryButton(stringResource(R.string.soundtracks_deselect_all), enabled = picked.isNotEmpty(), compact = true) { LibraryTags.setFilter(source, emptySet()) }
+            SecondaryButton(stringResource(R.string.common_ok), compact = true, onClick = close)
+        }
+    }
 }
 
 @Composable
