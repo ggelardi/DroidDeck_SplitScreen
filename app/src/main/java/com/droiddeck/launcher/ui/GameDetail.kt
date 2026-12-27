@@ -108,6 +108,7 @@ import com.droiddeck.launcher.runtime.WowAddonCatalog
 import com.droiddeck.launcher.runtime.WowAddons
 import com.droiddeck.launcher.store.UserAppsState
 import com.droiddeck.launcher.session.GameSaves
+import com.droiddeck.launcher.session.PlayTime
 import com.droiddeck.launcher.session.SessionPrefs
 import com.droiddeck.launcher.session.SessionState
 import com.droiddeck.launcher.stores.CatalogItem
@@ -1386,6 +1387,7 @@ private fun InstallTab(game: Library.SteamGame?, installed: InstalledStoreGame?,
     val folder = installed?.folder ?: game?.gameFiles
     val sidecar = installed?.sidecar
     val size = folder?.let { diskSize(installed, it) }
+    val playTime = remember(game) { game?.let { PlayTime.of(ctx, it) }?.let { PlayTime.label(it) } }
     val rows = buildList {
         add(stringResource(R.string.game_install_location) to when {
             installed != null -> StoreInstallRoot.labelFor(ctx, installed.folder)
@@ -1403,6 +1405,7 @@ private fun InstallTab(game: Library.SteamGame?, installed: InstalledStoreGame?,
             add(stringResource(R.string.game_install_date) to java.text.DateFormat.getDateInstance(java.text.DateFormat.MEDIUM).format(java.util.Date(it)))
         }
         if (game != null) add(stringResource(R.string.game_install_played) to (playedSpan(game.lastPlayed)?.replaceFirstChar { it.uppercase() } ?: stringResource(R.string.games_never_played)))
+        if (playTime != null) add(stringResource(R.string.game_install_play_time) to playTime)
         if (store == Store.XBOX) {
             val access = sidecar?.extra?.get("access") ?: if (item?.subscription == true) "gamepass" else if (item?.owned == true) "owned" else null
             if (access != null) add(stringResource(R.string.game_install_access) to stringResource(if (access == "gamepass") R.string.stores_game_pass else R.string.game_install_access_owned))
