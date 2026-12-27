@@ -4127,6 +4127,7 @@
     <string name="stores_owned_in_library">Giochi posseduti nella Libreria</string>
     <string name="library_filter_added">Aggiunti</string>
     <string name="library_filter">Filtro</string>
+    <string name="library_tags">Tag</string>
     <string name="library_random">Gioco casuale</string>
     <string name="library_filter_installed">Solo installati</string>
     <string name="library_filter_all_owned">Tutti i giochi posseduti</string>

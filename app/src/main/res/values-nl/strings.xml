@@ -4091,6 +4091,7 @@
     <string name="stores_owned_in_library">Games in je Bibliotheek</string>
     <string name="library_filter_added">Toegevoegd</string>
     <string name="library_filter">Filteren</string>
+    <string name="library_tags">Tags</string>
     <string name="library_random">Willekeurig spel</string>
     <string name="library_filter_installed">Alleen geïnstalleerd</string>
     <string name="library_filter_all_owned">Alle games in bezit</string>

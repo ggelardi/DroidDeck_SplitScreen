@@ -4064,6 +4064,7 @@
     <string name="stores_owned_in_library">Trò chơi đã sở hữu trong Thư viện</string>
     <string name="library_filter_added">Đã thêm</string>
     <string name="library_filter">Bộ lọc</string>
+    <string name="library_tags">Thẻ</string>
     <string name="library_random">Trò chơi ngẫu nhiên</string>
     <string name="library_filter_installed">Chỉ đã cài</string>
     <string name="library_filter_all_owned">Tất cả game đã sở hữu</string>

@@ -366,6 +366,7 @@ internal fun LibraryPage(
     remember { LibraryDisplay.load(ctx) }
     remember { FolderSizes.load(ctx) }
     remember { LibraryFavorites.load(ctx) }
+    remember { LibraryTags.load(ctx) }
     rememberHiddenSync()
     val soundMode = selected == "soundtracks" || selected.startsWith("sound:")
     val favorites = if (soundMode) emptySet() else LibraryFavorites.keys
@@ -460,8 +461,11 @@ internal fun LibraryPage(
     }
     val collectionItems = collectionId?.let { if (source == Store.GAMEJOLT.id) GameJoltCollections.gamesOf(it) else ItchCollections.gamesOf(it) }
     val pool = if (collectionId == null) all else collectionEntries(all, collectionItems.orEmpty(), Store.byId(source) ?: Store.ITCH)
+    val tags = if (source == Library.ADDED && !soundMode) tagCounts(all.filterNot(concealed), LibraryTags.byGame) else emptyList()
+    val tag = LibraryTags.filter?.takeIf { picked -> tags.any { it.first == picked } }
     val matching = pool.filter {
-        inLibrarySource(source, it, favorites, concealed) && (q.isEmpty() || it.title.lowercase().contains(q)) && keepsXbox(xboxFilter, it)
+        inLibrarySource(source, it, favorites, concealed) && (q.isEmpty() || it.title.lowercase().contains(q)) && keepsXbox(xboxFilter, it) &&
+            (tag == null || tag in LibraryTags.byGame[it.favoriteKey].orEmpty())
     }
     val listUninstalled = if (collectionId == null) showUninstalled else collectionShows?.takeIf { it.first == collectionId }?.second ?: true
     val trackHits by produceState<List<SoundtrackIndex.Hit>>(emptyList(), soundMode, q, source, s.soundtracks) {
@@ -658,6 +662,7 @@ internal fun LibraryPage(
                     else if (e.app != null) appMenu = e
                 },
                 soundMode = soundMode,
+                tags = tags,
                 wallArt = { wallTiles(all.filterNot(concealed).mapNotNull { entryArt(it, tall = true) }) },
                 emptyText = when {
                     soundMode && all.isEmpty() -> R.string.soundtracks_empty
@@ -727,7 +732,7 @@ private fun LibraryGrid(
     soundMode: Boolean = false, emptyText: Int = R.string.stores_nothing_matches, onAddSoundtrack: () -> Unit = {},
     onCollections: () -> Unit = {}, trackHits: List<SoundtrackIndex.Hit> = emptyList(), onPlayHit: (SoundtrackIndex.Hit) -> Unit = {},
     signInStore: Store? = null, wallArt: () -> List<Any> = { emptyList() },
-    onMenu: (LibraryEntry) -> Unit = {},
+    onMenu: (LibraryEntry) -> Unit = {}, tags: List<Pair<String, Int>> = emptyList(),
 ) {
     val listMode = s.storesView == "list"
     val capsules = s.storesView == "capsules"
@@ -874,7 +879,7 @@ private fun LibraryGrid(
     ) {
         val header: @Composable () -> Unit = {
             LibraryHeader(s, a, if (soundMode) total else visible.size + hiddenUninstalled + hiddenNonSteam, searchCleared, source == Store.XBOX.id, showUninstalled, onShowUninstalled, collections = Store.byId(source)?.takeIf { it == Store.ITCH || it == Store.GAMEJOLT }, soundMode = soundMode, onAddSoundtrack = onAddSoundtrack, onCollections = onCollections, source = source,
-                canRandom = random.isNotEmpty(), onRandom = { random.randomOrNull()?.let { onOpen(it.key) } })
+                canRandom = random.isNotEmpty(), onRandom = { random.randomOrNull()?.let { onOpen(it.key) } }, tags = tags)
         }
         val filters: @Composable () -> Unit = { LibraryFilters(sources, source, onSource, manage) }
         item(key = if (soundMode) "header" else "filters", span = { GridItemSpan(maxLineSpan) }) {
@@ -980,7 +985,7 @@ private fun LibraryHeader(
     s: FrontEndState, a: FrontEndActions, total: Int, searchCleared: Boolean, xbox: Boolean,
     showUninstalled: Boolean?, onShowUninstalled: (Boolean) -> Unit, collections: Store?,
     soundMode: Boolean = false, onAddSoundtrack: () -> Unit = {}, onCollections: () -> Unit = {}, source: String = LIBRARY_ALL,
-    canRandom: Boolean = false, onRandom: () -> Unit = {},
+    canRandom: Boolean = false, onRandom: () -> Unit = {}, tags: List<Pair<String, Int>> = emptyList(),
 ) {
     val colors = MaterialTheme.colorScheme
     val narrow = LocalNarrowPane.current
@@ -1012,6 +1017,7 @@ private fun LibraryHeader(
         DisplayButton(ratings = !soundMode, storeNames = s.storesView != "list" && showsStoreBadges(source))
         if (!soundMode && xbox) LibraryFilterButton(null, onShowUninstalled, xbox)
         if (collections != null) CollectionsButton(collections)
+        if (tags.isNotEmpty()) TagFilterButton(tags)
         SortButton(s, a, ratings = !soundMode)
         ViewButton(s, a)
         if (!soundMode) GameFileFolderActions(s, a)
@@ -1515,6 +1521,39 @@ private fun LibraryFilterButton(showUninstalled: Boolean?, onShowUninstalled: (B
                             modifier = Modifier.fillMaxWidth().stepItem(offset + i).then(if (showUninstalled == null && filter == XboxLibraryFilter.current) Modifier.focusRequester(first) else Modifier),
                         ) {
                             XboxLibraryFilter.set(ctx, filter)
+                            Steps.fold()
+                        }
+                    }
+                }
+            })
+        }
+    }
+}
+
+@Composable
+private fun TagFilterButton(tags: List<Pair<String, Int>>) {
+    val pal = LocalPalette.current
+    val title = stringResource(R.string.stores_itch_tag_title)
+    val all = stringResource(R.string.stores_tab_all)
+    val chosen = LibraryTags.filter?.takeIf { picked -> tags.any { it.first == picked } }
+    var at by remember { mutableStateOf<Rect?>(null) }
+    Box(Modifier.onGloballyPositioned { at = it.boundsInRoot() }) {
+        HeaderIconButton(title + " · " + (chosen ?: all), Icons.Filled.FilterAlt, "library-tags") {
+            val from = at ?: return@HeaderIconButton
+            val choices = listOf<Pair<String, Int>?>(null) + tags
+            Steps.ask(StepAsk(
+                anchor = from, side = StepSide.Left, accent = pal.signal, pillCorner = 8.dp, items = choices.size,
+                handle = { Icon(Icons.Filled.FilterAlt, null, tint = pal.signal, modifier = Modifier.size(18.dp)) },
+            ) {
+                StepTitle(title)
+                StepList {
+                    choices.forEachIndexed { i, choice ->
+                        val picked = choice?.first == chosen
+                        StepChoice(
+                            choice?.let { (tag, games) -> "$tag ($games)" } ?: all, selected = picked, enabled = open,
+                            modifier = Modifier.fillMaxWidth().stepItem(i).then(if (picked) Modifier.focusRequester(first) else Modifier),
+                        ) {
+                            LibraryTags.filter = choice?.first
                             Steps.fold()
                         }
                     }

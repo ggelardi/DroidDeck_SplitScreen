@@ -4061,6 +4061,7 @@
     <string name="stores_owned_in_library">收藏庫中已擁有的遊戲</string>
     <string name="library_filter_added">已加入</string>
     <string name="library_filter">篩選</string>
+    <string name="library_tags">標籤</string>
     <string name="library_random">隨機選擇遊戲</string>
     <string name="library_filter_installed">僅限已安裝</string>
     <string name="library_filter_all_owned">所有擁有的遊戲</string>
