@@ -4119,6 +4119,7 @@
     <string name="game_stream">Striimaa</string>
     <string name="library_add">Lisää kirjastoon</string>
     <string name="library_remove">Poista kirjastosta</string>
+    <string name="library_remove_many">Ne poistuvat vain kirjastosta. Niiden tiedostot jäävät laitteeseen.</string>
     <string name="library_in">Kirjastossa</string>
     <string name="xbox_filter_show">Näytä</string>
     <string name="itch_collections">Kokoelmat</string>

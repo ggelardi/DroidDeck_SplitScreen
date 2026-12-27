@@ -4092,6 +4092,7 @@
     <string name="game_stream">Phát trực tuyến</string>
     <string name="library_add">Thêm vào Thư viện</string>
     <string name="library_remove">Xóa khỏi Thư viện</string>
+    <string name="library_remove_many">Chỉ bị gỡ khỏi thư viện. Tệp của chúng vẫn còn trên thiết bị.</string>
     <string name="library_in">Trong Thư viện</string>
     <string name="xbox_filter_show">Hiển thị</string>
     <string name="itch_collections">Bộ sưu tập</string>

@@ -24,6 +24,12 @@ internal object LibraryFavorites {
         keys = toggled(keys, key)
         SessionPrefs.setLibraryFavorites(context, keys)
     }
+
+    fun set(context: Context, games: Set<String>, favorite: Boolean) {
+        load(context)
+        keys = if (favorite) keys + games else keys - games
+        SessionPrefs.setLibraryFavorites(context, keys)
+    }
 }
 
 internal fun toggled(keys: Set<String>, key: String): Set<String> = if (key in keys) keys - key else keys + key

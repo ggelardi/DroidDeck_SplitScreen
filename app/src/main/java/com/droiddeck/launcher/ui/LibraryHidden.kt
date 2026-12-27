@@ -57,17 +57,20 @@ internal object LibraryHidden {
     fun isHidden(entry: LibraryEntry): Boolean =
         isHidden(entry.favoriteKey, entry.game) || entry.item?.takeIf { it.store == Store.STEAM }?.let { it.key in keys || it.id.toLongOrNull()?.let { id -> id in steam } == true } == true
 
-    fun set(context: Context, key: String, game: Library.SteamGame?, hidden: Boolean): Boolean {
-        val id = steamId(game, key)
+    fun set(context: Context, key: String, game: Library.SteamGame?, hidden: Boolean): Boolean = set(context, mapOf(key to game), hidden)
+
+    fun set(context: Context, games: Map<String, Library.SteamGame?>, hidden: Boolean): Boolean {
+        val ids = games.mapNotNull { (key, game) -> steamId(game, key)?.let { key to it } }.toMap()
         val root = SessionPrefs.activeSteamRoot(context)
-        val written = id?.let { SteamHidden.write(root, it, hidden) }
-        if (id != null) {
+        val written = if (ids.isEmpty()) null else SteamHidden.write(root, ids.values.toSet(), hidden)
+        if (ids.isNotEmpty()) {
             adopt(root)
             steam = written?.hidden ?: SteamHidden.readOrNull(root) ?: steam
         }
-        keys = if (hidden && (id == null || written == null)) keys + key else keys - key
+        val own = if (hidden) games.keys.filter { it !in ids || written == null }.toSet() else emptySet()
+        keys = keys - games.keys + own
         SessionPrefs.setLibraryHidden(context, keys)
-        return id == null || written?.queued == true
+        return ids.isEmpty() || written?.queued == true
     }
 }
 

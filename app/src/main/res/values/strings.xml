@@ -4788,6 +4788,7 @@
     <string name="game_stream">Stream</string>
     <string name="library_add">Add to Library</string>
     <string name="library_remove">Remove from Library</string>
+    <string name="library_remove_many">They only leave the Library. Their files stay on the device.</string>
     <string name="library_in">In Library</string>
     <string name="xbox_filter_show">Show</string>
     <string name="itch_collections">Collections</string>

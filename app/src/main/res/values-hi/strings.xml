@@ -4119,6 +4119,7 @@
     <string name="game_stream">स्ट्रीम करें</string>
     <string name="library_add">लाइब्रेरी में जोड़ें</string>
     <string name="library_remove">लाइब्रेरी से हटाएँ</string>
+    <string name="library_remove_many">ये सिर्फ़ लाइब्रेरी से हटेंगे। इनकी फ़ाइलें डिवाइस पर रहेंगी।</string>
     <string name="library_in">लाइब्रेरी में</string>
     <string name="xbox_filter_show">दिखाएँ</string>
     <string name="itch_collections">संग्रह</string>

@@ -4155,6 +4155,7 @@
     <string name="game_stream">Riproduci in streaming</string>
     <string name="library_add">Aggiungi alla Libreria</string>
     <string name="library_remove">Rimuovi dalla Libreria</string>
+    <string name="library_remove_many">Vengono tolti solo dalla Libreria. I loro file restano sul dispositivo.</string>
     <string name="library_in">Nella Libreria</string>
     <string name="xbox_filter_show">Mostra</string>
     <string name="itch_collections">Raccolte</string>

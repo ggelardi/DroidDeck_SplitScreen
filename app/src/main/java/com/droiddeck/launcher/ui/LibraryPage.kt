@@ -57,6 +57,7 @@ import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.BookmarkBorder
+import androidx.compose.material.icons.filled.CheckBox
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.PlayArrow
@@ -103,6 +104,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -492,6 +494,10 @@ internal fun LibraryPage(
         }
     }
     var savedDialog by remember { mutableStateOf(false) }
+    // The games picked to change together, or null when a tap opens a game.
+    var picked by remember(source, soundMode) { mutableStateOf<Set<String>?>(null) }
+    val chosen = picked?.let { keys -> here.filter { it.key in keys } }.orEmpty()
+    val canPick = !soundMode && !s.shortcutPicker && preview == LibraryPreview.OFF
     val candidates = if (listUninstalled || source == LIBRARY_HIDDEN) matching else matching.filter { it.installed }
     val hiddenUninstalled = if (listUninstalled || source == LIBRARY_HIDDEN) 0 else matching.count { !it.installed }
     val sort = librarySort(s.storesSort, ratings = !soundMode)
@@ -570,7 +576,18 @@ internal fun LibraryPage(
     val open = selected.takeIf { it.startsWith(if (soundMode) "sound:" else "app:") }
     val back = { onSelect(if (soundMode) "soundtracks" else "games") }
     BackHandler(enabled = open == null && LibraryView.query.isNotEmpty()) { LibraryView.query = "" }
+    BackHandler(enabled = open == null && picked != null) { picked = null }
     BackHandler(enabled = open != null) { back() }
+    val pickActions = remember { FocusRequester() }
+    val wasPicking = remember { booleanArrayOf(false) }
+    LaunchedEffect(picked == null) {
+        val ended = picked == null && wasPicking[0]
+        wasPicking[0] = picked != null
+        if (!ended || ff == null || inputMode.inputMode != androidx.compose.ui.input.InputMode.Keyboard) return@LaunchedEffect
+        repeat(3) { androidx.compose.runtime.withFrameNanos { } }
+        val card = ff.last?.takeIf { it.startsWith("card:") && (ff.attached[it] ?: 0) > 0 }?.let { ff.items[it] }
+        runCatching { (card ?: ff.firstTile.takeIf { ff.firstTileAttached > 0 })?.requestFocus() }
+    }
     val lead = remember { FocusRequester() }
     var detailFocused by remember { mutableStateOf(false) }
     var lastOpened by remember { mutableStateOf<String?>(null) }
@@ -630,7 +647,7 @@ internal fun LibraryPage(
         bleedHorizontal = if (narrow) 14.dp else 22.dp, bleedTop = if (narrow) 10.dp else 14.dp,
         wrap = { key, content -> StoreTheme(GameRef.parse(key).let { r -> r.store ?: r.game(s.steamGames)?.source?.let { Store.byId(it) } }) { content() } },
         grid = {
-            StoreTheme(Store.byId(source)) { LibraryGrid(
+            StoreTheme(Store.byId(source)) { Column(Modifier.fillMaxSize()) { Box(Modifier.weight(1f)) { LibraryGrid(
                 s, a, grid, visible, split, visible.size, sources, source, sortPending, syncing,
                 showUninstalled = listUninstalled.takeIf { !s.shortcutPicker },onShowUninstalled = setShowUninstalled,
                 hiddenUninstalled = hiddenUninstalled,
@@ -663,6 +680,8 @@ internal fun LibraryPage(
                 },
                 soundMode = soundMode,
                 tags = tags,
+                picked = picked, onPick = if (canPick) ({ key -> picked = toggled(picked.orEmpty(), key) }) else null,
+                onPickMode = { picked = if (picked == null) emptySet() else null }, onPickActions = { runCatching { pickActions.requestFocus() } },
                 wallArt = { wallTiles(all.filterNot(concealed).mapNotNull { entryArt(it, tall = true) }) },
                 emptyText = when {
                     soundMode && all.isEmpty() -> R.string.soundtracks_empty
@@ -676,6 +695,11 @@ internal fun LibraryPage(
                 // An expired account keeps showing its cached games; with none cached it asks to sign in again, like a signed-out store.
                 signInStore = Store.byId(source)?.takeIf { st -> st.id in signInChips && (preview == LibraryPreview.SIGNED_OUT || storeAccount(st) != StoreAccount.EXPIRED || all.none { it.source == st.id }) },
             ) }
+                if (picked != null && open == null) LibraryPickBar(
+                    chosen, allShown = visible.isNotEmpty() && visible.all { it.key in picked.orEmpty() }, a, pickActions,
+                    onAll = { on -> picked = if (on) picked.orEmpty() + visible.map { it.key } else emptySet() },
+                ) { picked = null }
+            } }
         },
     ) { key ->
         if (soundMode || (!s.soundtracksEnabled && s.soundtracks.any { GameRef.key(it) == key })) SoundtrackDetail(key, s, a, lead, backLabel, onBack = back)
@@ -733,6 +757,7 @@ private fun LibraryGrid(
     onCollections: () -> Unit = {}, trackHits: List<SoundtrackIndex.Hit> = emptyList(), onPlayHit: (SoundtrackIndex.Hit) -> Unit = {},
     signInStore: Store? = null, wallArt: () -> List<Any> = { emptyList() },
     onMenu: (LibraryEntry) -> Unit = {}, tags: List<Pair<String, Int>> = emptyList(),
+    picked: Set<String>? = null, onPick: ((String) -> Unit)? = null, onPickMode: () -> Unit = {}, onPickActions: () -> Unit = {},
 ) {
     val listMode = s.storesView == "list"
     val capsules = s.storesView == "capsules"
@@ -807,7 +832,12 @@ private fun LibraryGrid(
         }
         val picker = s.shortcutPicker && e.game != null
         val choose = if (picker) ({ a.onSteamGame(e.game!!) }) else null
-        val menu: (() -> Unit)? = if (e.app != null) ({ onMenu(e) }) else null
+        val pick: (() -> Unit)? = onPick?.let { { it(e.key) } }
+        val menu: (() -> Unit)? = if (e.app != null && picked == null) ({ onMenu(e) }) else pick
+        val on = picked != null && e.key in picked
+        // While picking, the menu button leaves the games for what to do with them.
+        val keys = if (picked == null) navigation else navigation.menuKey(onPickActions).semantics { this.selected = on }
+        val act = if (picked == null) null else pick
         val enter = remember(source) {
             androidx.compose.animation.core.Animatable(if (Motion.scale == 0f || android.os.SystemClock.uptimeMillis() - switchedAt > 600) 1f else 0f)
         }
@@ -817,7 +847,9 @@ private fun LibraryGrid(
             enter.animateTo(1f, Motion.tw(320))
         }
         Box(Modifier.graphicsLayer { alpha = enter.value; translationY = (1f - enter.value) * 18.dp.toPx() }) {
-            if (listMode) LibraryRow(e, first, navigation, choose, onOpen, menu) else LibraryTile(e, capsules, first, navigation, choose, onOpen, showSource = showsStoreBadges(source), menu = menu)
+            if (listMode) LibraryRow(e, first, keys, choose, onOpen, menu, act)
+            else LibraryTile(e, capsules, first, keys, choose, onOpen, showSource = showsStoreBadges(source), menu = menu, pick = act)
+            if (picked != null) PickMark(on)
         }
     }
     var rowFocused by remember { mutableStateOf(false) }
@@ -879,7 +911,8 @@ private fun LibraryGrid(
     ) {
         val header: @Composable () -> Unit = {
             LibraryHeader(s, a, if (soundMode) total else visible.size + hiddenUninstalled + hiddenNonSteam, searchCleared, source == Store.XBOX.id, showUninstalled, onShowUninstalled, collections = Store.byId(source)?.takeIf { it == Store.ITCH || it == Store.GAMEJOLT }, soundMode = soundMode, onAddSoundtrack = onAddSoundtrack, onCollections = onCollections, source = source,
-                canRandom = random.isNotEmpty(), onRandom = { random.randomOrNull()?.let { onOpen(it.key) } }, tags = tags)
+                canRandom = random.isNotEmpty() && picked == null, onRandom = { random.randomOrNull()?.let { onOpen(it.key) } }, tags = tags,
+                onPickMode = onPickMode.takeIf { onPick != null && visible.isNotEmpty() })
         }
         val filters: @Composable () -> Unit = { LibraryFilters(sources, source, onSource, manage) }
         item(key = if (soundMode) "header" else "filters", span = { GridItemSpan(maxLineSpan) }) {
@@ -986,6 +1019,7 @@ private fun LibraryHeader(
     showUninstalled: Boolean?, onShowUninstalled: (Boolean) -> Unit, collections: Store?,
     soundMode: Boolean = false, onAddSoundtrack: () -> Unit = {}, onCollections: () -> Unit = {}, source: String = LIBRARY_ALL,
     canRandom: Boolean = false, onRandom: () -> Unit = {}, tags: List<Pair<String, Int>> = emptyList(),
+    onPickMode: (() -> Unit)? = null,
 ) {
     val colors = MaterialTheme.colorScheme
     val narrow = LocalNarrowPane.current
@@ -1018,6 +1052,7 @@ private fun LibraryHeader(
         if (!soundMode && xbox) LibraryFilterButton(null, onShowUninstalled, xbox)
         if (collections != null) CollectionsButton(collections)
         if (tags.isNotEmpty()) TagFilterButton(source, tags)
+        if (onPickMode != null) HeaderIconButton(stringResource(R.string.soundtracks_select), Icons.Filled.CheckBox, "library-select", onClick = onPickMode)
         SortButton(s, a, ratings = !soundMode)
         ViewButton(s, a)
         if (!soundMode) GameFileFolderActions(s, a)
@@ -1190,7 +1225,7 @@ private fun entryArt(e: LibraryEntry, tall: Boolean): Any? {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun LibraryTile(e: LibraryEntry, capsule: Boolean, first: Boolean, navigation: Modifier, choose: (() -> Unit)?, onOpen: (String) -> Unit, showSource: Boolean, menu: (() -> Unit)? = null) {
+private fun LibraryTile(e: LibraryEntry, capsule: Boolean, first: Boolean, navigation: Modifier, choose: (() -> Unit)?, onOpen: (String) -> Unit, showSource: Boolean, menu: (() -> Unit)? = null, pick: (() -> Unit)? = null) {
     val pal = LocalPalette.current
     val src = remember { MutableInteractionSource() }
     val hot = rememberHot(src)
@@ -1202,7 +1237,7 @@ private fun LibraryTile(e: LibraryEntry, capsule: Boolean, first: Boolean, navig
     val wide = entryArt(e, tall = false)
     val tall = entryArt(e, tall = true)
     RequestSize(e)
-    val open = {
+    val open = pick ?: {
         val art = if (capsule) tall else wide
         if (e.app == null) placed[0]?.takeIf { it.isAttached }?.let {
             StoresMotion.markCard(CardMark(e.key, it.boundsInRoot(), corner, (art as? java.io.File)?.path ?: art as? String, (wide as? java.io.File)?.path ?: wide as? String))
@@ -1394,7 +1429,7 @@ private fun libraryUpdateAvailable(e: LibraryEntry): Boolean = e.storeKey?.let {
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
-private fun LibraryRow(e: LibraryEntry, first: Boolean, navigation: Modifier, choose: (() -> Unit)?, onOpen: (String) -> Unit, menu: (() -> Unit)? = null) {
+private fun LibraryRow(e: LibraryEntry, first: Boolean, navigation: Modifier, choose: (() -> Unit)?, onOpen: (String) -> Unit, menu: (() -> Unit)? = null, pick: (() -> Unit)? = null) {
     val colors = MaterialTheme.colorScheme
     val pal = LocalPalette.current
     val src = remember { MutableInteractionSource() }
@@ -1403,7 +1438,7 @@ private fun LibraryRow(e: LibraryEntry, first: Boolean, navigation: Modifier, ch
     val placed = remember { arrayOfNulls<androidx.compose.ui.layout.LayoutCoordinates>(1) }
     val corner = with(androidx.compose.ui.platform.LocalDensity.current) { 10.dp.toPx() }
     val wide = entryArt(e, tall = false)
-    val open = {
+    val open = pick ?: {
         if (e.app == null) placed[0]?.takeIf { it.isAttached }?.let { StoresMotion.markCard(CardMark(e.key, it.boundsInRoot(), corner, (wide as? java.io.File)?.path ?: wide as? String)) }
         onOpen(e.key)
     }

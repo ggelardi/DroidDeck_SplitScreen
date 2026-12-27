@@ -4092,6 +4092,7 @@
     <string name="game_stream">Strim</string>
     <string name="library_add">Tambah ke Pustaka</string>
     <string name="library_remove">Alih keluar dari Pustaka</string>
+    <string name="library_remove_many">Ia hanya dibuang daripada pustaka. Failnya kekal pada peranti.</string>
     <string name="library_in">Dalam Pustaka</string>
     <string name="xbox_filter_show">Tunjukkan</string>
     <string name="itch_collections">Koleksi</string>

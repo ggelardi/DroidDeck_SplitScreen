@@ -4119,6 +4119,7 @@
     <string name="game_stream">Ροή</string>
     <string name="library_add">Προσθήκη στη Βιβλιοθήκη</string>
     <string name="library_remove">Αφαίρεση από τη Βιβλιοθήκη</string>
+    <string name="library_remove_many">Αφαιρούνται μόνο από τη βιβλιοθήκη. Τα αρχεία τους μένουν στη συσκευή.</string>
     <string name="library_in">Στη Βιβλιοθήκη</string>
     <string name="xbox_filter_show">Εμφάνιση</string>
     <string name="itch_collections">Συλλογές</string>

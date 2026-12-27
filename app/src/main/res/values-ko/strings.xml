@@ -4092,6 +4092,7 @@
     <string name="game_stream">스트리밍</string>
     <string name="library_add">라이브러리에 추가</string>
     <string name="library_remove">라이브러리에서 제거</string>
+    <string name="library_remove_many">라이브러리에서만 제거됩니다. 파일은 기기에 그대로 남습니다.</string>
     <string name="library_in">라이브러리에 있음</string>
     <string name="xbox_filter_show">표시</string>
     <string name="itch_collections">컬렉션</string>

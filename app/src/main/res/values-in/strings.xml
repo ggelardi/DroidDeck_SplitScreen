@@ -4093,6 +4093,7 @@
     <string name="game_stream">Streaming</string>
     <string name="library_add">Tambahkan ke Pustaka</string>
     <string name="library_remove">Hapus dari Pustaka</string>
+    <string name="library_remove_many">Hanya dihapus dari pustaka. Filenya tetap ada di perangkat.</string>
     <string name="library_in">Di Pustaka</string>
     <string name="xbox_filter_show">Tampilkan</string>
     <string name="itch_collections">Koleksi</string>

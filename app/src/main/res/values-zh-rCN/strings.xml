@@ -4096,6 +4096,7 @@
     <string name="game_stream">串流</string>
     <string name="library_add">添加到游戏库</string>
     <string name="library_remove">从游戏库移除</string>
+    <string name="library_remove_many">仅从库中移除，文件仍保留在设备上。</string>
     <string name="library_in">已在游戏库</string>
     <string name="xbox_filter_show">显示</string>
     <string name="itch_collections">收藏集</string>

@@ -54,6 +54,13 @@ class LibraryTagsTest {
         assertEquals(emptyList<Pair<String, Int>>(), tagCounts(listOf(game(-8)), tags))
     }
 
+    @Test fun aTagGoesOnAndOffSeveralGamesAtOnce() {
+        val before = mapOf("a" to setOf("RPG"), "c" to setOf("Co-op"))
+        val on = withTag(before, setOf("a", "b"), "Action", on = true)
+        assertEquals(mapOf("a" to setOf("RPG", "Action"), "b" to setOf("Action"), "c" to setOf("Co-op")), on)
+        assertEquals(before, withTag(on, setOf("a", "b"), "Action", on = false))
+    }
+
     @Test fun severalTagsKeepTheGamesWithAllOfThemOrWithAny() {
         val picked = setOf("RPG", "Unfinished")
         assertTrue(keepsTags(picked, matchAll = true, own = setOf("RPG", "Unfinished", "Co-op")))

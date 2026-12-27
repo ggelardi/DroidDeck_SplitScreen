@@ -4119,6 +4119,7 @@
     <string name="game_stream">Strömma</string>
     <string name="library_add">Lägg till i Bibliotek</string>
     <string name="library_remove">Ta bort från Bibliotek</string>
+    <string name="library_remove_many">De försvinner bara från biblioteket. Filerna finns kvar på enheten.</string>
     <string name="library_in">I Bibliotek</string>
     <string name="xbox_filter_show">Visa</string>
     <string name="itch_collections">Samlingar</string>
