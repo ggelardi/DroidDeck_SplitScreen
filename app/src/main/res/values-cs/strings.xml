@@ -4189,6 +4189,7 @@
     <string name="game_stream">Streamovat</string>
     <string name="library_add">Přidat do knihovny</string>
     <string name="library_remove">Odebrat z knihovny</string>
+    <string name="library_remove_many">Zmizí jen z knihovny. Jejich soubory zůstanou v zařízení.</string>
     <string name="library_in">V knihovně</string>
     <string name="xbox_filter_show">Zobrazit</string>
     <string name="itch_collections">Kolekce</string>

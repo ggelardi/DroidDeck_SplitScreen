@@ -4115,6 +4115,7 @@
     <string name="game_stream">Streamen</string>
     <string name="library_add">Zur Bibliothek hinzufügen</string>
     <string name="library_remove">Aus der Bibliothek entfernen</string>
+    <string name="library_remove_many">Sie verschwinden nur aus der Bibliothek. Ihre Dateien bleiben auf dem Gerät.</string>
     <string name="library_in">In der Bibliothek</string>
     <string name="xbox_filter_show">Anzeigen</string>
     <string name="itch_collections">Sammlungen</string>

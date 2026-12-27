@@ -4115,6 +4115,7 @@
     <string name="game_stream">Стрийминг</string>
     <string name="library_add">Добави в Библиотека</string>
     <string name="library_remove">Премахни от Библиотека</string>
+    <string name="library_remove_many">Премахват се само от библиотеката. Файловете им остават на устройството.</string>
     <string name="library_in">В Библиотека</string>
     <string name="xbox_filter_show">Показване</string>
     <string name="itch_collections">Колекции</string>

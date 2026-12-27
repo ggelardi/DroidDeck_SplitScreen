@@ -25,21 +25,22 @@ internal object LibraryTags {
         names = sortedTags((SessionPrefs.libraryTagNames(context) ?: COMMON_TAGS) + byGame.values.flatten())
     }
 
-    fun toggle(context: Context, key: String, tag: String) {
+    /** Takes [tag] off the games when they all have it, and otherwise puts it on every one. */
+    fun toggle(context: Context, keys: Set<String>, tag: String) {
         load(context)
-        save(context, names, tagged(byGame, key, toggled(byGame[key].orEmpty(), tag)))
+        save(context, names, withTag(byGame, keys, tag, on = keys.any { tag !in byGame[it].orEmpty() }))
     }
 
-    /** Puts [typed] on the game, as a new tag unless one goes by that name. */
-    fun add(context: Context, key: String, typed: String) {
+    /** Puts [typed] on the games, as a new tag unless one goes by that name. */
+    fun add(context: Context, keys: Set<String>, typed: String) {
         load(context)
         val tag = tagFor(typed, names) ?: return
-        save(context, names + tag, tagged(byGame, key, byGame[key].orEmpty() + tag))
+        save(context, names + tag, withTag(byGame, keys, tag, on = true))
     }
 
-    fun clear(context: Context, key: String) {
+    fun clear(context: Context, keys: Set<String>) {
         load(context)
-        save(context, names, byGame - key)
+        save(context, names, byGame - keys)
     }
 
     fun setFilter(source: String, tags: Set<String>) {
@@ -91,6 +92,9 @@ internal fun sortedTags(tags: Collection<String>): List<String> =
 
 internal fun tagged(byGame: Map<String, Set<String>>, key: String, tags: Set<String>): Map<String, Set<String>> =
     if (tags.isEmpty()) byGame - key else byGame + (key to tags)
+
+internal fun withTag(byGame: Map<String, Set<String>>, keys: Set<String>, tag: String, on: Boolean): Map<String, Set<String>> =
+    keys.fold(byGame) { games, key -> tagged(games, key, games[key].orEmpty().let { if (on) it + tag else it - tag }) }
 
 internal fun renamedTag(byGame: Map<String, Set<String>>, from: String, to: String): Map<String, Set<String>> =
     byGame.mapValues { (_, tags) -> if (from in tags) tags - from + to else tags }

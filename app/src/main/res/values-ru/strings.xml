@@ -4190,6 +4190,7 @@
     <string name="game_stream">Стриминг</string>
     <string name="library_add">Добавить в библиотеку</string>
     <string name="library_remove">Убрать из библиотеки</string>
+    <string name="library_remove_many">Они исчезнут только из библиотеки. Их файлы останутся на устройстве.</string>
     <string name="library_in">В библиотеке</string>
     <string name="xbox_filter_show">Показать</string>
     <string name="itch_collections">Коллекции</string>

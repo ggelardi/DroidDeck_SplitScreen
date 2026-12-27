@@ -4115,6 +4115,7 @@
     <string name="game_stream">Akış</string>
     <string name="library_add">Kütüphane içine ekle</string>
     <string name="library_remove">Kütüphane içinden kaldır</string>
+    <string name="library_remove_many">Yalnızca kitaplıktan çıkarılırlar. Dosyaları cihazda kalır.</string>
     <string name="library_in">Kütüphane içinde</string>
     <string name="xbox_filter_show">Göster</string>
     <string name="itch_collections">Koleksiyonlar</string>

@@ -4115,6 +4115,7 @@
     <string name="game_stream">Streamelés</string>
     <string name="library_add">Hozzáadás a könyvtárhoz</string>
     <string name="library_remove">Eltávolítás a könyvtárból</string>
+    <string name="library_remove_many">Csak a könyvtárból kerülnek ki. A fájljaik az eszközön maradnak.</string>
     <string name="library_in">A könyvtárban</string>
     <string name="xbox_filter_show">Megjelenítés</string>
     <string name="itch_collections">Gyűjtemények</string>

@@ -4088,6 +4088,7 @@
     <string name="game_stream">สตรีม</string>
     <string name="library_add">เพิ่มในไลบรารี</string>
     <string name="library_remove">นำออกจากไลบรารี</string>
+    <string name="library_remove_many">ระบบจะนำออกจากคลังเท่านั้น ไฟล์ยังอยู่ในอุปกรณ์</string>
     <string name="library_in">อยู่ในไลบรารี</string>
     <string name="xbox_filter_show">แสดง</string>
     <string name="itch_collections">คอลเลกชัน</string>

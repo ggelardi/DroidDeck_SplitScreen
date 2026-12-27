@@ -4115,6 +4115,7 @@
     <string name="game_stream">Streamen</string>
     <string name="library_add">Toevoegen aan Bibliotheek</string>
     <string name="library_remove">Verwijderen uit Bibliotheek</string>
+    <string name="library_remove_many">Ze verdwijnen alleen uit de bibliotheek. Hun bestanden blijven op het apparaat.</string>
     <string name="library_in">In Bibliotheek</string>
     <string name="xbox_filter_show">Weergeven</string>
     <string name="itch_collections">Collecties</string>

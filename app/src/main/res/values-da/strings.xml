@@ -4115,6 +4115,7 @@
     <string name="game_stream">Stream</string>
     <string name="library_add">Føj til Bibliotek</string>
     <string name="library_remove">Fjern fra Bibliotek</string>
+    <string name="library_remove_many">De fjernes kun fra biblioteket. Deres filer bliver på enheden.</string>
     <string name="library_in">I Bibliotek</string>
     <string name="xbox_filter_show">Vis</string>
     <string name="itch_collections">Samlinger</string>

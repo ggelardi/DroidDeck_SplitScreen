@@ -4189,6 +4189,7 @@
     <string name="game_stream">Streamuj</string>
     <string name="library_add">Dodaj do biblioteki</string>
     <string name="library_remove">Usuń z biblioteki</string>
+    <string name="library_remove_many">Znikną tylko z biblioteki. Ich pliki pozostaną na urządzeniu.</string>
     <string name="library_in">W bibliotece</string>
     <string name="xbox_filter_show">Pokaż</string>
     <string name="itch_collections">Kolekcje</string>

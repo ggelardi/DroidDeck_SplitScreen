@@ -70,24 +70,26 @@ internal fun TagChips(key: String) {
             .hoverable(src).clickable(interactionSource = src, indication = LocalIndication.current, role = Role.Button, onClick = open)
             .controllerConfirm(onClick = open),
     ) { StatusChip(stringResource(R.string.library_tags), Icons.Filled.Add) }
-    if (picking) TagPickerDialog(key) { picking = false }
+    if (picking) TagPickerDialog(setOf(key)) { picking = false }
 }
 
+/** Sets the tags of one game, or of several at once: a tag is ticked when they all have it. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TagPickerDialog(key: String, onDismiss: () -> Unit) {
+internal fun TagPickerDialog(keys: Set<String>, onDismiss: () -> Unit) {
     val ctx = LocalContext.current
+    remember { LibraryTags.load(ctx) }
     val shown = rememberShown(onDismiss)
     val close = { shown.targetState = false }
     val first = remember { FocusRequester() }
     var query by remember { mutableStateOf("") }
     var managing by remember { mutableStateOf(false) }
-    val own = LibraryTags.byGame[key].orEmpty()
+    val own = keys.flatMap { LibraryTags.byGame[it].orEmpty() }.groupingBy { it }.eachCount()
     val found = searchTags(LibraryTags.names, query)
     val typed = tagFor(query, LibraryTags.names)
     val fresh = typed?.takeIf { it !in LibraryTags.names }
     val submit = {
-        if (typed != null) LibraryTags.add(ctx, key, typed)
+        if (typed != null) LibraryTags.add(ctx, keys, typed)
         query = ""
     }
     LaunchedEffect(Unit) { focusWithinFrames({ false }) { first } }
@@ -107,12 +109,16 @@ private fun TagPickerDialog(key: String, onDismiss: () -> Unit) {
                     )
                 }
                 itemsIndexed(found, key = { _, tag -> tag }) { i, tag ->
-                    MenuItem(tag, checked = tag in own, focusRequester = if (i == 0) first else null) { LibraryTags.toggle(ctx, key, tag) }
+                    val having = own[tag] ?: 0
+                    MenuItem(
+                        if (having in 1 until keys.size) "$tag ($having/${keys.size})" else tag, checked = having == keys.size,
+                        focusRequester = if (i == 0) first else null,
+                    ) { LibraryTags.toggle(ctx, keys, tag) }
                 }
             }
         }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-            SecondaryButton(stringResource(R.string.library_tags_clear), enabled = own.isNotEmpty(), compact = true) { LibraryTags.clear(ctx, key) }
+            SecondaryButton(stringResource(R.string.library_tags_clear), enabled = own.isNotEmpty(), compact = true) { LibraryTags.clear(ctx, keys) }
             SecondaryButton(stringResource(R.string.library_tags_manage), compact = true) { managing = true }
             SecondaryButton(stringResource(R.string.common_ok), compact = true, onClick = close)
         }

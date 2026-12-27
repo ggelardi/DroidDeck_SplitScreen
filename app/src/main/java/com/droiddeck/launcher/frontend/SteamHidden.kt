@@ -39,17 +39,19 @@ internal object SteamHidden {
         }
     }.getOrNull()
 
-    fun write(root: File, appId: Long, hidden: Boolean, now: Long = System.currentTimeMillis() / 1000): Saved? = runCatching {
+    fun write(root: File, appId: Long, hidden: Boolean, now: Long = System.currentTimeMillis() / 1000): Saved? = write(root, setOf(appId), hidden, now)
+
+    fun write(root: File, appIds: Set<Long>, hidden: Boolean, now: Long = System.currentTimeMillis() / 1000): Saved? = runCatching {
         val target = file(root) ?: return null
         val entries = JSONArray(target.readText())
         val slot = (0 until entries.length()).firstOrNull { entries.getJSONArray(it).optString(0) == KEY }
         val entry = if (slot == null) JSONObject().put("key", KEY) else entries.getJSONArray(slot).optJSONObject(1) ?: return null
         val live = !entry.optBoolean("is_deleted")
         val collection = if (live && entry.has("value")) JSONObject(entry.optString("value")) else JSONObject().put("id", "hidden")
-        val added = ids(collection, "added", true).filter { it != appId }
-        val removed = ids(collection, "removed", true).filter { it != appId }
-        collection.put("added", JSONArray(if (hidden) added + appId else added))
-        collection.put("removed", JSONArray(if (hidden) removed else removed + appId))
+        val added = ids(collection, "added", true).filter { it !in appIds }
+        val removed = ids(collection, "removed", true).filter { it !in appIds }
+        collection.put("added", JSONArray(if (hidden) added + appIds else added))
+        collection.put("removed", JSONArray(if (hidden) removed else removed + appIds))
         entry.put("value", collection.toString())
         entry.put("timestamp", now)
         entry.put("is_deleted", false)

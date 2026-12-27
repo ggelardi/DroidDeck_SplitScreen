@@ -4150,6 +4150,7 @@
     <string name="game_stream">Streamer</string>
     <string name="library_add">Ajouter à la Bibliothèque</string>
     <string name="library_remove">Retirer de la Bibliothèque</string>
+    <string name="library_remove_many">Ils quittent seulement la bibliothèque. Leurs fichiers restent sur l\'appareil.</string>
     <string name="library_in">Dans la Bibliothèque</string>
     <string name="xbox_filter_show">Afficher</string>
     <string name="itch_collections">Collections</string>

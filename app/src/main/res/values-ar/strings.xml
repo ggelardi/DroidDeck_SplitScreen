@@ -4263,6 +4263,7 @@
     <string name="game_stream">بث</string>
     <string name="library_add">إضافة إلى المكتبة</string>
     <string name="library_remove">إزالة من المكتبة</string>
+    <string name="library_remove_many">ستُزال من المكتبة فقط. تبقى ملفاتها على الجهاز.</string>
     <string name="library_in">في المكتبة</string>
     <string name="xbox_filter_show">عرض</string>
     <string name="itch_collections">المجموعات</string>

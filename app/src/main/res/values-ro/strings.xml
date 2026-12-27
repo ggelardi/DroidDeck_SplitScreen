@@ -4152,6 +4152,7 @@
     <string name="game_stream">Redă în flux</string>
     <string name="library_add">Adaugă în Bibliotecă</string>
     <string name="library_remove">Elimină din Bibliotecă</string>
+    <string name="library_remove_many">Sunt scoase doar din bibliotecă. Fișierele lor rămân pe dispozitiv.</string>
     <string name="library_in">În Bibliotecă</string>
     <string name="xbox_filter_show">Afișează</string>
     <string name="itch_collections">Colecții</string>
