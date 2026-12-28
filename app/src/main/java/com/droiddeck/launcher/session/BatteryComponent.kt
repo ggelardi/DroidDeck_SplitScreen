@@ -12,7 +12,7 @@ import java.nio.file.LinkOption
 import java.nio.file.attribute.BasicFileAttributes
 import kotlin.math.abs
 
-class BatteryComponent(val dir: File, private val vpowerDir: File) : SessionPart() {
+class BatteryComponent(val dir: File, private val vpowerDir: File, private val onBeat: () -> Unit = {}) : SessionPart() {
     @Volatile private var running = false
     private var thread: Thread? = null
     private val runtimeEstimator = BatteryRuntimeEstimator()
@@ -33,7 +33,10 @@ class BatteryComponent(val dir: File, private val vpowerDir: File) : SessionPart
         thread = Thread({
             while (running) {
                 try { Thread.sleep(PERIOD_MS) } catch (e: InterruptedException) { break }
-                if (running) write()
+                if (running) {
+                    write()
+                    onBeat()
+                }
             }
         }, "battery-sysfs").apply { isDaemon = true; start() }
         Log.i(TAG, "battery: BAT1 written to ${dir.path} every ${PERIOD_MS / 1000} s")

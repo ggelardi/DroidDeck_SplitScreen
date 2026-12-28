@@ -1754,13 +1754,15 @@ class SessionService : Service() {
             components.add(it)
             binds.addAll(it.binds())
         }
+        val playTime = PlayTimeComponent().also { it.attach(this) }
         val battery = BatteryComponent(
             File(filesDir, "session/sys/power_supply"),
             File(LinuxRuntime.rootDir(this), "run/vpower"),
+            onBeat = playTime::look,
         )
         battery.attach(this)
         components.add(battery)
-        if (SessionState.mode != MODE_DESKTOP) components.add(PlayTimeComponent().also { it.attach(this) })
+        if (SessionState.mode != MODE_DESKTOP) components.add(playTime)
         binds.add(battery.dir.path + ":/sys/class/power_supply")
         val hwmon = HwmonComponent(File(filesDir, "session/sys/hwmon"), LinuxRuntime.rootDir(this))
         if (hwmon.prepare()) {
