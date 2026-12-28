@@ -11,11 +11,11 @@ internal object LibraryTags {
         private set
     var names by mutableStateOf<List<String>>(emptyList())
         private set
-    /** The tags picked in each section of the library: another section starts unfiltered. */
+    /** By section of the library, as is [anyTag]. */
     var filters by mutableStateOf<Map<String, Set<String>>>(emptyMap())
         private set
-    /** Whether a game needs every picked tag, or any one of them. */
-    var matchAll by mutableStateOf(true)
+    /** The sections that list a game with any one of the picked tags. The others ask for all of them. */
+    private var anyTag by mutableStateOf<Set<String>>(emptySet())
     private var loaded = false
 
     fun load(context: Context) {
@@ -41,6 +41,12 @@ internal object LibraryTags {
     fun clear(context: Context, keys: Set<String>) {
         load(context)
         save(context, names, byGame - keys)
+    }
+
+    fun matchesAll(source: String): Boolean = source !in anyTag
+
+    fun setMatchAll(source: String, all: Boolean) {
+        anyTag = if (all) anyTag - source else anyTag + source
     }
 
     fun setFilter(source: String, tags: Set<String>) {
@@ -120,7 +126,7 @@ internal fun tagFor(typed: String, known: List<String>): String? {
 internal fun keepsTags(picked: Set<String>, matchAll: Boolean, own: Set<String>): Boolean =
     picked.isEmpty() || if (matchAll) own.containsAll(picked) else picked.any { it in own }
 
-/** How many of [entries] carry each tag, in the order the filter lists them. The [picked] ones stay listed at zero, so they can be let go. */
+/** The [picked] tags stay listed at zero, so they can be let go. */
 internal fun tagCounts(entries: List<LibraryEntry>, byGame: Map<String, Set<String>>, picked: Set<String> = emptySet()): List<Pair<String, Int>> {
     val used = entries.associate { it.favoriteKey to byGame[it.favoriteKey].orEmpty() }.values
     return sortedTags(used.flatten() + picked).map { tag -> tag to used.count { tag in it } }

@@ -129,7 +129,7 @@ internal fun TagPickerDialog(keys: Set<String>, onDismiss: () -> Unit) {
 @Composable
 internal fun TagFilterButton(source: String, tags: List<Pair<String, Int>>) {
     val pal = LocalPalette.current
-    val picked = LibraryTags.filters[source].orEmpty().filter { tag -> tags.any { it.first == tag } }
+    val picked = LibraryTags.filters[source].orEmpty()
     var open by remember(source) { mutableStateOf(false) }
     val label = stringResource(R.string.stores_itch_tag_title) + " · " + picked.joinToString(", ").ifEmpty { stringResource(R.string.stores_tab_all) }
     Box {
@@ -154,8 +154,8 @@ private fun TagFilterDialog(source: String, tags: List<Pair<String, Int>>, onDis
         DialogTitleRow(stringResource(R.string.stores_itch_tag_title), onClose = close)
         CompositionLocalProvider(LocalRevealChecked provides false) {
             Column(Modifier.fillMaxWidth()) {
-                MenuItem(stringResource(R.string.library_tags_match_all), checked = LibraryTags.matchAll) { LibraryTags.matchAll = true }
-                MenuItem(stringResource(R.string.library_tags_match_any), checked = !LibraryTags.matchAll) { LibraryTags.matchAll = false }
+                MenuItem(stringResource(R.string.library_tags_match_all), checked = LibraryTags.matchesAll(source)) { LibraryTags.setMatchAll(source, true) }
+                MenuItem(stringResource(R.string.library_tags_match_any), checked = !LibraryTags.matchesAll(source)) { LibraryTags.setMatchAll(source, false) }
             }
             HorizontalDivider(color = LocalPalette.current.line)
             LazyColumn(Modifier.fillMaxWidth().weight(1f, fill = false).heightIn(max = 300.dp).testTag("tag-filter")) {
@@ -169,7 +169,7 @@ private fun TagFilterDialog(source: String, tags: List<Pair<String, Int>>, onDis
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
             // Next to no game has every tag, so picking them all asks for the games with any.
             SecondaryButton(stringResource(R.string.soundtracks_select_all), compact = true) {
-                LibraryTags.matchAll = false
+                LibraryTags.setMatchAll(source, false)
                 LibraryTags.setFilter(source, tags.map { it.first }.toSet())
             }
             SecondaryButton(stringResource(R.string.soundtracks_deselect_all), enabled = picked.isNotEmpty(), compact = true) { LibraryTags.setFilter(source, emptySet()) }
