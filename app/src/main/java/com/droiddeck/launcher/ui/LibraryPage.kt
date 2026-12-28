@@ -462,12 +462,16 @@ internal fun LibraryPage(
         else -> null
     }
     val collectionItems = collectionId?.let { if (source == Store.GAMEJOLT.id) GameJoltCollections.gamesOf(it) else ItchCollections.gamesOf(it) }
-    val pool = if (collectionId == null) all else collectionEntries(all, collectionItems.orEmpty(), Store.byId(source) ?: Store.ITCH)
     val listUninstalled = if (collectionId == null) showUninstalled else collectionShows?.takeIf { it.first == collectionId }?.second ?: true
-    val here = pool.filter { inLibrarySource(source, it, favorites, concealed) && keepsXbox(xboxFilter, it) }
+    val here = remember(all, collectionId, collectionItems, source, favorites, soundMode, LibraryHidden.keys, LibraryHidden.steam, xboxFilter) {
+        (if (collectionId == null) all else collectionEntries(all, collectionItems.orEmpty(), Store.byId(source) ?: Store.ITCH))
+            .filter { inLibrarySource(source, it, favorites, concealed) && keepsXbox(xboxFilter, it) }
+    }
     val pickedTags = if (soundMode || s.shortcutPicker) emptySet() else LibraryTags.filters[source].orEmpty()
-    val tags = if (soundMode || s.shortcutPicker) emptyList()
+    val tags = remember(here, listUninstalled, soundMode, s.shortcutPicker, LibraryTags.byGame, pickedTags) {
+        if (soundMode || s.shortcutPicker) emptyList()
         else tagCounts(here.filter { it.installed || listUninstalled || source == LIBRARY_HIDDEN }, LibraryTags.byGame, pickedTags)
+    }
     val matching = here.filter {
         (q.isEmpty() || it.title.lowercase().contains(q)) && keepsTags(pickedTags, LibraryTags.matchAll, LibraryTags.byGame[it.favoriteKey].orEmpty())
     }
