@@ -415,9 +415,14 @@ internal fun StatusChip(text: String, icon: androidx.compose.ui.graphics.vector.
 }
 
 @Composable
-private fun PlayTimeNote(game: Library.SteamGame?, modifier: Modifier = Modifier) {
+internal fun rememberPlayTime(game: Library.SteamGame?): String? {
     val ctx = LocalContext.current
-    val time = remember(game) { game?.let { PlayTime.of(ctx, it) }?.let { PlayTime.label(it) } } ?: return
+    return remember(game, PlayTime.revision) { game?.let { PlayTime.of(ctx, it) }?.let { PlayTime.label(it) } }
+}
+
+@Composable
+private fun PlayTimeNote(game: Library.SteamGame?, modifier: Modifier = Modifier) {
+    val time = rememberPlayTime(game) ?: return
     val colors = MaterialTheme.colorScheme
     Column(modifier) {
         Text(stringResource(R.string.game_install_play_time), fontSize = 11.sp, color = colors.onSurfaceVariant, maxLines = 1)
@@ -1399,7 +1404,7 @@ private fun InstallTab(game: Library.SteamGame?, installed: InstalledStoreGame?,
     val folder = installed?.folder ?: game?.gameFiles
     val sidecar = installed?.sidecar
     val size = folder?.let { diskSize(installed, it) }
-    val playTime = remember(game) { game?.let { PlayTime.of(ctx, it) }?.let { PlayTime.label(it) } }
+    val playTime = rememberPlayTime(game)
     val rows = buildList {
         add(stringResource(R.string.game_install_location) to when {
             installed != null -> StoreInstallRoot.labelFor(ctx, installed.folder)

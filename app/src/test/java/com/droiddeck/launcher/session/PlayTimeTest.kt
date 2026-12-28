@@ -6,6 +6,7 @@ import org.junit.Test
 
 class PlayTimeTest {
     private val shortcut = 0x80000005L
+    private val other = 0x80000006L
 
     private fun playing(
         mode: String, suspended: Boolean = false, firstFrame: Boolean = true, gameId: String? = null, focused: Long? = null,
@@ -19,19 +20,26 @@ class PlayTimeTest {
         assertNull(PlayTime.key("0"))
     }
 
+    @Test fun steamsOwnGamesAreLeftToSteam() {
+        assertNull(PlayTime.key("769"))
+        assertNull(PlayTime.key("1091500"))
+        assertNull(playing(SessionService.MODE_STEAM, focused = 1091500))
+        assertNull(playing(SessionService.MODE_RUN, gameId = "1091500"))
+    }
+
     @Test fun aGameWithoutSteamIsTheOneTheSessionStarted() {
-        assertEquals("7", playing(SessionService.MODE_RUN, gameId = "7", focused = 9))
+        assertEquals("$shortcut", playing(SessionService.MODE_RUN, gameId = "$shortcut", focused = other))
     }
 
     @Test fun withSteamOnlyTheGameInFrontCounts() {
-        assertEquals("9", playing(SessionService.MODE_STEAM, gameId = "7", focused = 9))
-        assertNull(playing(SessionService.MODE_STEAM, gameId = "7", focused = 769))
-        assertNull(playing(SessionService.MODE_STEAM, gameId = "7", focused = null))
+        assertEquals("$other", playing(SessionService.MODE_STEAM, gameId = "$shortcut", focused = other))
+        assertNull(playing(SessionService.MODE_STEAM, gameId = "$shortcut", focused = 769))
+        assertNull(playing(SessionService.MODE_STEAM, gameId = "$shortcut", focused = null))
     }
 
     @Test fun aSuspendedOrStartingSessionIsNotPlaying() {
-        assertNull(playing(SessionService.MODE_RUN, suspended = true, gameId = "7"))
-        assertNull(playing(SessionService.MODE_RUN, firstFrame = false, gameId = "7"))
+        assertNull(playing(SessionService.MODE_RUN, suspended = true, gameId = "$shortcut"))
+        assertNull(playing(SessionService.MODE_RUN, firstFrame = false, gameId = "$shortcut"))
     }
 
     @Test fun timeIsSplitIntoHoursAndMinutes() {

@@ -14,7 +14,7 @@ class PlayTimeComponent : SessionPart() {
         synchronized(clock) { running = !stopped }
     }
 
-    /** Called on the battery files' own beat, so counting wakes nothing up by itself. */
+    /** Runs on the battery files' beat, so counting adds no wakeup. */
     fun look() = synchronized(clock) { if (running) clock.look(playing(), SystemClock.uptimeMillis()) }
 
     override fun stop() = synchronized(clock) {
