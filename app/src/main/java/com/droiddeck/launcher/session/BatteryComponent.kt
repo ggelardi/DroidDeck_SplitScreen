@@ -32,11 +32,9 @@ class BatteryComponent(val dir: File, private val vpowerDir: File, private val o
         write()
         thread = Thread({
             while (running) {
+                onBeat()
                 try { Thread.sleep(PERIOD_MS) } catch (e: InterruptedException) { break }
-                if (running) {
-                    write()
-                    onBeat()
-                }
+                if (running) write()
             }
         }, "battery-sysfs").apply { isDaemon = true; start() }
         Log.i(TAG, "battery: BAT1 written to ${dir.path} every ${PERIOD_MS / 1000} s")
