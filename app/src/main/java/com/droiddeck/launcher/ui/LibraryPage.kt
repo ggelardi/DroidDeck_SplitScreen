@@ -1516,7 +1516,7 @@ private fun LibraryRow(e: LibraryEntry, first: Boolean, navigation: Modifier, ch
         else -> stringResource(R.string.stores_installed_chip)
     }
     val rowContext = LocalContext.current
-    val playTime = remember(e.game) { e.game?.let { PlayTime.minutes(rowContext, it) } }?.let { playTime(it) }
+    val playTime = remember(e.game, PlayTime.revision) { e.game?.let { PlayTime.minutes(rowContext, it) } }?.let { playTime(it) }
     val meta = listOfNotNull(status, playTime, size?.let { formatBytes(it) }?.takeIf { it.isNotEmpty() })
     Row(
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),

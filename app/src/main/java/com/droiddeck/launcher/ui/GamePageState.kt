@@ -109,7 +109,7 @@ internal fun gameStats(
     scores: GameScores?, onAchievements: () -> Unit,
 ): List<GameStat> {
     val context = LocalContext.current
-    val ownMinutes = remember(game) { game?.let { com.droiddeck.launcher.session.PlayTime.minutes(context, it) } }
+    val ownMinutes = remember(game, com.droiddeck.launcher.session.PlayTime.revision) { game?.let { com.droiddeck.launcher.session.PlayTime.minutes(context, it) } }
     return buildList {
         (record?.minutes?.takeIf { it > 0 } ?: ownMinutes)?.let { minutes -> add(GameStat(stringResource(R.string.game_stat_playtime)) { StatText(playTime(minutes)) }) }
         game?.let { playedSpan(it.lastPlayed) }?.let { played -> add(GameStat(stringResource(R.string.game_install_played)) { StatText(played.replaceFirstChar { it.uppercase() }) }) }

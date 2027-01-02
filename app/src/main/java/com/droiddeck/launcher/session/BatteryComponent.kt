@@ -12,7 +12,7 @@ import java.nio.file.LinkOption
 import java.nio.file.attribute.BasicFileAttributes
 import kotlin.math.abs
 
-class BatteryComponent(val dir: File, private val vpowerDir: File) : SessionPart() {
+class BatteryComponent(val dir: File, private val vpowerDir: File, private val onBeat: () -> Unit = {}) : SessionPart() {
     @Volatile private var running = false
     @Volatile private var paused = false
     private var thread: Thread? = null
@@ -33,6 +33,7 @@ class BatteryComponent(val dir: File, private val vpowerDir: File) : SessionPart
         write()
         thread = Thread({
             while (running) {
+                onBeat()
                 try { Thread.sleep(PERIOD_MS) } catch (e: InterruptedException) { break }
                 if (running && !paused) write()
             }
