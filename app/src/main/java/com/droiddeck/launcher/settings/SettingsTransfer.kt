@@ -55,8 +55,9 @@ internal object SettingsTransfer {
         SettingsFile.read(text, device(), controlsUsable = { InputLibraries.usable(context, it) })
 
     /**
-     * The file's settings replace the stored ones. A setting the file does not have stays as it is, since an older
-     * file says nothing about newer settings. The app has to restart afterwards: much of it reads its settings once.
+     * The file's settings replace the stored ones, except that a total never shrinks. A setting the file does not have
+     * stays as it is, since an older file says nothing about newer settings. The app has to restart afterwards: much of
+     * it reads its settings once.
      */
     fun apply(context: Context, content: SettingsContent): Boolean {
         var ok = true
@@ -76,11 +77,13 @@ internal object SettingsTransfer {
                     // Sessions follow the launcher's mode until they have their own, which this setter stores.
                     (entries["dualScreenMode"] as? String)?.let { SessionPrefs.setDualScreenMode(context, it) }
                 }
-                context.getSharedPreferences(group.prefs, Context.MODE_PRIVATE).edit().apply {
+                val stored = context.getSharedPreferences(group.prefs, Context.MODE_PRIVATE)
+                stored.edit().apply {
                     entries.forEach { (key, value) ->
                         when (value) {
                             is Boolean -> putBoolean(key, value)
                             is Int -> putInt(key, value)
+                            is Long -> putLong(key, maxOf(value, stored.getLong(key, 0L)))
                             is Float -> putFloat(key, value)
                             is String -> putString(key, value)
                             is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
