@@ -39,7 +39,7 @@ internal object SettingsCopy {
     private val worker = ThreadPoolExecutor(1, 1, 5, TimeUnit.SECONDS, LinkedBlockingQueue()) { Thread(it, "settings-copy") }
         .apply { allowCoreThreadTimeOut(true) }
 
-    fun file(): File = File(Environment.getExternalStorageDirectory(), "DroidDeck/settings.json")
+    fun file(): File = File(Environment.getExternalStorageDirectory(), "DroidDeck Split Test/settings.json")
 
     private fun prefs(context: Context) = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
