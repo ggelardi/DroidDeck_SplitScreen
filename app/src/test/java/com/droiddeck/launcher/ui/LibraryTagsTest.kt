@@ -69,4 +69,12 @@ class LibraryTagsTest {
         assertTrue(keepsTags(emptySet(), matchAll = true, own = emptySet()))
         assertTrue(keepsTags(emptySet(), matchAll = false, own = emptySet()))
     }
+
+    @Test fun eachSectionKeepsItsOwnChoiceOfAllOrAny() {
+        LibraryTags.setMatchAll("gog", false)
+        assertFalse(LibraryTags.matchesAll("gog"))
+        assertTrue(LibraryTags.matchesAll("epic"))
+        LibraryTags.setMatchAll("gog", true)
+        assertTrue(LibraryTags.matchesAll("gog"))
+    }
 }
