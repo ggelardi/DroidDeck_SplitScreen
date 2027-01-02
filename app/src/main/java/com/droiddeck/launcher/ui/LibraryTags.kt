@@ -14,8 +14,8 @@ internal object LibraryTags {
     /** The tags picked in each section of the library: another section starts unfiltered. */
     var filters by mutableStateOf<Map<String, Set<String>>>(emptyMap())
         private set
-    /** Whether a game needs every picked tag, or any one of them. */
-    var matchAll by mutableStateOf(true)
+    /** The sections that list a game with any one of the picked tags. The others ask for all of them. */
+    private var anyTag by mutableStateOf<Set<String>>(emptySet())
     private var loaded = false
 
     fun load(context: Context) {
@@ -40,6 +40,12 @@ internal object LibraryTags {
     fun clear(context: Context, key: String) {
         load(context)
         save(context, names, byGame - key)
+    }
+
+    fun matchesAll(source: String): Boolean = source !in anyTag
+
+    fun setMatchAll(source: String, all: Boolean) {
+        anyTag = if (all) anyTag - source else anyTag + source
     }
 
     fun setFilter(source: String, tags: Set<String>) {
