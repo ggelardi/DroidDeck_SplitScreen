@@ -1998,7 +1998,8 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                             updateAddedGames(folders, then = { if (folders.any { it !in known }) fetchAddedGameArt() })
                         },
                         onSteamGameArtChanged = { appId -> refreshSteamGameArt(appId) },
-                        onAddedGameRemoved = { folder, appId, name -> removeAddedGame(folder, appId, name) },
+                        onAddedGameRemoved = { folder, appId, _ -> removeAddedGames(listOf(java.io.File(folder) to appId)) },
+                        onAddedGamesRemoved = { games -> removeAddedGames(games.mapNotNull { g -> g.gameFiles?.let { it to null } }) },
                         onGameRemoved = { g -> removeGame(g) },
                         onAddedGamesArt = { on -> SessionPrefs.setAddedGamesArt(this, on); addedGamesArt = on; if (on) refreshAddedGames() },
                         onSgdbKey = { key ->
@@ -3991,7 +3992,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         val folder = g.gameFiles
         when (com.droiddeck.launcher.frontend.GameRemoval.kind(g)) {
             com.droiddeck.launcher.frontend.GameRemoval.Kind.LAUNCHER, com.droiddeck.launcher.frontend.GameRemoval.Kind.FOREIGN -> Unit
-            com.droiddeck.launcher.frontend.GameRemoval.Kind.SHORTCUT -> if (folder != null) removeAddedGame(folder.path, g.gameId, g.name)
+            com.droiddeck.launcher.frontend.GameRemoval.Kind.SHORTCUT -> if (folder != null) removeAddedGames(listOf(folder to g.gameId))
             com.droiddeck.launcher.frontend.GameRemoval.Kind.STORE -> {
                 val installed = com.droiddeck.launcher.frontend.GameRemoval.storeGame(g)
                 if (installed != null) {
@@ -3999,7 +4000,7 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
                     return
                 }
                 if (g.library == Library.ADDED) {
-                    if (folder != null) removeAddedGame(folder.path, g.gameId, g.name)
+                    if (folder != null) removeAddedGames(listOf(folder to g.gameId))
                     return
                 }
                 val target = com.droiddeck.launcher.frontend.GameRemoval.steamFiles(g) ?: return
@@ -4015,9 +4016,10 @@ class FrontEndActivity : ComponentActivity(), com.droiddeck.launcher.ui.AgentPet
         }
     }
 
-    private fun removeAddedGame(folder: String, appId: Long?, name: String) {
-        steamGames = steamGames.filterNot { it.library == Library.ADDED && it.gameFiles?.path == folder }
-        Thread({ com.droiddeck.launcher.frontend.AddedGames.remove(this, java.io.File(folder), appId, name) }, "added-game-remove").start()
+    private fun removeAddedGames(games: List<Pair<java.io.File, Long?>>) {
+        val paths = games.map { it.first.path }.toSet()
+        steamGames = steamGames.filterNot { it.library == Library.ADDED && it.gameFiles?.path in paths }
+        Thread({ com.droiddeck.launcher.frontend.AddedGames.remove(this, games) }, "added-game-remove").start()
     }
 
     private fun refreshAddedGames() {

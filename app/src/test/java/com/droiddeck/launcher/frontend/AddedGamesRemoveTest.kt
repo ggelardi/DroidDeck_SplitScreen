@@ -72,6 +72,15 @@ class AddedGamesRemoveTest {
         assertTrue(File(app.filesDir, "session/added-games.json").readText().contains("\"Beta\""))
     }
 
+    @Test fun severalGamesLeaveTogether() {
+        val games = gamesFolder("Alpha", "Beta", "Gamma")
+        AddedGames.remove(app, listOf(File(games, "Alpha") to null, File(games, "Gamma") to null))
+
+        assertEquals(listOf("Beta"), AddedGames.scan(app).map { it.name })
+        assertEquals(setOf(File(games, "Alpha").path, File(games, "Gamma").path), SessionPrefs.removedAddedGames(app).toSet())
+        assertTrue(File(games, "Alpha/Alpha.exe").isFile)
+    }
+
     @Test fun addFolderOnASingleGameFolderRestoresARemovedGame() {
         val games = gamesFolder("Alpha", "Beta")
         val beta = File(games, "Beta")
