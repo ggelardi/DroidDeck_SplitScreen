@@ -442,6 +442,21 @@ class SettingsTransferTest {
         }
     }
 
+    @Test fun playTimeComesBackAndNeverShrinks() {
+        val times = prefs("play_time")
+        times.edit().putLong("2147483649", 90_000L).putLong("2147483650", 5_000_000_000L).commit()
+        val text = SettingsTransfer.export(app).toString()
+        wipe()
+        times.edit().putLong("2147483649", 120_000L).commit()
+        val content = ready(text)
+        assertEquals(0, content.notUsable)
+        assertTrue(SettingsTransfer.apply(app, content))
+        assertEquals(120_000L, times.getLong("2147483649", 0L))
+        assertEquals(5_000_000_000L, times.getLong("2147483650", 0L))
+
+        assertEquals(3, ready(file("""{"playTime":{"1":-1,"2":"60000","3":1.5}}""")).notUsable)
+    }
+
     @Test fun listsAreSortedSoThatFilesCompare() {
         session.edit().putStringSet("libraryHidden", linkedSetOf("9", "10", "2")).commit()
         val stored = SettingsTransfer.export(app).getJSONObject("settings").getJSONObject("session").get("libraryHidden") as JSONArray

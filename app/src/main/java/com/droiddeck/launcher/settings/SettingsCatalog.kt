@@ -1,6 +1,6 @@
 package com.droiddeck.launcher.settings
 
-internal enum class SettingType { FLAG, INT, FLOAT, TEXT, LIST }
+internal enum class SettingType { FLAG, INT, TOTAL, FLOAT, TEXT, LIST }
 
 /**
  * A setting, or with one `*` in [pattern] every setting of that shape. [sameDevice] settings depend on the chip, the
@@ -44,6 +44,8 @@ internal object SettingsCatalog {
 
         fun flags(names: String) = add(SettingType.FLAG, names)
         fun ints(names: String) = add(SettingType.INT, names)
+        /** Long values that only grow, so an import keeps the larger one. */
+        fun totals(names: String) = add(SettingType.TOTAL, names)
         fun floats(names: String) = add(SettingType.FLOAT, names)
         fun texts(names: String) = add(SettingType.TEXT, names)
         fun lists(names: String) = add(SettingType.LIST, names)
@@ -183,6 +185,7 @@ internal object SettingsCatalog {
             texts("fmSortBy fxLayout")
         },
         group("libraryNames", "entry_names") { texts("*") },
+        group("playTime", "play_time") { totals("*") },
         group("storage", "storage-cleanup") { flags("keepGameFiles") },
         group("nexus") { flags("show_adult") },
         group("xbox") { texts("libraryFilter") },

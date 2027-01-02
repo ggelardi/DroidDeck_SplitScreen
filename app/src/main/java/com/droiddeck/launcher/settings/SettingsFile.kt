@@ -183,6 +183,7 @@ internal object SettingsFile {
     private fun encode(type: SettingType, value: Any?): Any? = when (type) {
         SettingType.FLAG -> value as? Boolean ?: (value as? String)?.toBooleanStrictOrNull()
         SettingType.INT -> value as? Int ?: (value as? String)?.toIntOrNull()
+        SettingType.TOTAL -> value as? Long
         SettingType.FLOAT -> (value as? Float ?: (value as? String)?.toFloatOrNull())?.takeIf { it.isFinite() }?.let { BigDecimal(it.toString()) }
         SettingType.TEXT -> value as? String
         SettingType.LIST -> (value as? Set<*>)?.let { set -> JSONArray(set.filterIsInstance<String>().sorted()) }
@@ -191,6 +192,7 @@ internal object SettingsFile {
     private fun decode(type: SettingType, value: Any): Any? = when (type) {
         SettingType.FLAG -> value as? Boolean
         SettingType.INT -> (value as? Number)?.toDouble()?.takeIf { it % 1.0 == 0.0 && it >= Int.MIN_VALUE && it <= Int.MAX_VALUE }?.toInt()
+        SettingType.TOTAL -> (value as? Long ?: (value as? Int)?.toLong())?.takeIf { it >= 0 }
         SettingType.FLOAT -> (value as? Number)?.toFloat()?.takeIf { it.isFinite() }
         SettingType.TEXT -> (value as? String)?.takeIf { it.length <= MAX_TEXT }
         SettingType.LIST -> (value as? JSONArray)?.let { array ->
