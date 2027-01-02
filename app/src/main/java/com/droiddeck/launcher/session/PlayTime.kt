@@ -7,7 +7,7 @@ import androidx.compose.runtime.setValue
 import com.droiddeck.launcher.frontend.Library
 import com.droiddeck.launcher.stores.Store
 
-/** How long added games and non-Steam shortcuts ran in DroidDeck. Steam counts the games it runs under their own app id. */
+/** How long games ran in DroidDeck while Steam kept no total for them. */
 object PlayTime {
     private const val FILE = "play_time"
     private const val MINUTE_MS = 60_000L
@@ -17,17 +17,17 @@ object PlayTime {
     var revision by mutableIntStateOf(0)
         private set
 
-    /** The 32-bit id of a shortcut, which a Steam session carries in the upper half of a 64-bit one. Null for Steam's own games. */
+    /** The 32-bit app id both launch paths share: Steam runs a shortcut by a 64-bit id that carries it in its upper half. */
     internal fun key(id: String?): String? {
-        val value = id?.toULongOrNull() ?: return null
-        val app = if (value > UInt.MAX_VALUE.toULong()) value shr 32 else value
-        return app.takeIf { it and SHORTCUT_BIT != 0uL }?.toString()
+        val value = id?.toULongOrNull()?.takeIf { it > 0uL } ?: return null
+        return (if (value > UInt.MAX_VALUE.toULong()) value shr 32 else value).toString()
     }
 
     internal fun playing(mode: String, suspended: Boolean, firstFrame: Boolean, gameId: String?, focusedApp: Long?): String? = when {
         suspended || !firstFrame -> null
         mode == SessionService.MODE_RUN -> key(gameId)
-        mode == SessionService.MODE_STEAM -> key(focusedApp?.toString())
+        // Steam counts the games it runs under their own app id, so only its shortcuts are left.
+        mode == SessionService.MODE_STEAM -> key(focusedApp?.toString())?.takeIf { it.toULong() and SHORTCUT_BIT != 0uL }
         else -> null
     }
 
