@@ -21,10 +21,11 @@ class PlayTimeTest {
     }
 
     @Test fun steamsOwnGamesAreLeftToSteam() {
-        assertNull(PlayTime.key("769"))
-        assertNull(PlayTime.key("1091500"))
         assertNull(playing(SessionService.MODE_STEAM, focused = 1091500))
-        assertNull(playing(SessionService.MODE_RUN, gameId = "1091500"))
+    }
+
+    @Test fun anAddedGameWithASteamIdCountsWhenItRunsWithoutSteam() {
+        assertEquals("1091500", playing(SessionService.MODE_RUN, gameId = "1091500"))
     }
 
     @Test fun aGameWithoutSteamIsTheOneTheSessionStarted() {
