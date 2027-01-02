@@ -517,10 +517,10 @@ internal fun LibraryPage(
         }
     }
     var savedDialog by remember { mutableStateOf(false) }
-    // The games picked to change together, or null when a tap opens a game.
-    var picked by remember(source, soundMode) { mutableStateOf<Set<String>?>(null) }
-    val chosen = picked?.let { keys -> here.filter { it.key in keys } }.orEmpty()
     val canPick = !soundMode && !s.shortcutPicker && preview == LibraryPreview.OFF
+    // The games picked to change together, or null when a tap opens a game.
+    var picked by remember(source, canPick) { mutableStateOf<Set<String>?>(null) }
+    val chosen = picked?.let { keys -> here.filter { it.key in keys } }.orEmpty()
     val candidates = if (listUninstalled || source == LIBRARY_HIDDEN) matching else matching.filter { it.installed }
     val hiddenUninstalled = if (listUninstalled || source == LIBRARY_HIDDEN) 0 else matching.count { !it.installed }
     val sort = librarySort(s.storesSort, ratings = !soundMode)
@@ -611,13 +611,22 @@ internal fun LibraryPage(
     BackHandler(enabled = open != null) { back() }
     val pickActions = remember { FocusRequester() }
     val wasPicking = remember { booleanArrayOf(false) }
+    val pickedFrom = remember { arrayOfNulls<String>(1) }
     LaunchedEffect(picked == null) {
-        val ended = picked == null && wasPicking[0]
-        wasPicking[0] = picked != null
+        if (picked != null) {
+            wasPicking[0] = true
+            pickedFrom[0] = null
+            // The bar's buttons take the focus too, so the last game to have it is kept apart.
+            if (ff != null) androidx.compose.runtime.snapshotFlow { ff.last }.collect { if (it?.startsWith("card:") == true) pickedFrom[0] = it }
+            return@LaunchedEffect
+        }
+        val ended = wasPicking[0]
+        wasPicking[0] = false
         if (!ended || ff == null || inputMode.inputMode != androidx.compose.ui.input.InputMode.Keyboard) return@LaunchedEffect
         repeat(3) { androidx.compose.runtime.withFrameNanos { } }
-        val card = ff.last?.takeIf { it.startsWith("card:") && (ff.attached[it] ?: 0) > 0 }?.let { ff.items[it] }
-        runCatching { (card ?: ff.firstTile.takeIf { ff.firstTileAttached > 0 })?.requestFocus() }
+        val card = pickedFrom[0]?.takeIf { (ff.attached[it] ?: 0) > 0 }
+            ?: visible.firstNotNullOfOrNull { e -> "card:${e.key}".takeIf { (ff.attached[it] ?: 0) > 0 } }
+        runCatching { card?.let { ff.items[it] }?.requestFocus() }
     }
     val lead = remember { FocusRequester() }
     var detailFocused by remember { mutableStateOf(false) }
