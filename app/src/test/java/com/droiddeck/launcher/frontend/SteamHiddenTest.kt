@@ -54,6 +54,14 @@ class SteamHiddenTest {
         assertEquals(setOf(10L), SteamHidden.read(root))
     }
 
+    @Test fun severalGamesAreHiddenAndShownAgainInOneWrite() {
+        val root = steamRoot()
+        val file = store(root, """[["user-collections.hidden",{"key":"user-collections.hidden","version":"7","value":"{\"id\":\"hidden\",\"added\":[10],\"removed\":[20]}"}]]""")
+        assertEquals(setOf(10L, 20L, 30L), SteamHidden.write(root, setOf(20L, 30L), true)?.hidden)
+        assertEquals("8", hiddenEntry(file).getString("version"))
+        assertEquals(setOf(30L), SteamHidden.write(root, setOf(10L, 20L), false)?.hidden)
+    }
+
     @Test fun aMissingCollectionIsCreatedWhenHiding() {
         val root = steamRoot()
         val file = store(root, "[]")
