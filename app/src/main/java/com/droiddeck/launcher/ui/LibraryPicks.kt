@@ -108,7 +108,8 @@ internal fun LibraryPickBar(
         text = pickedNames(leaving) + "\n\n" + stringResource(R.string.library_remove_many),
         confirm = stringResource(R.string.library_remove),
         onConfirm = {
-            for (entry in leaving) if (entry.app != null) HomeLibrary.set(ctx, entry.app, false) else entry.game?.let(a.onGameRemoved)
+            leaving.mapNotNull { it.app }.forEach { HomeLibrary.set(ctx, it, false) }
+            leaving.mapNotNull { it.game }.takeIf { it.isNotEmpty() }?.let(a.onAddedGamesRemoved)
             onDone()
         },
         onDismiss = { removing = false },

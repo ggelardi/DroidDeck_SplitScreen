@@ -314,15 +314,21 @@ object AddedGames {
         return out.firstOrNull()
     }
 
-    fun remove(context: Context, folder: File, appId: Long? = null, name: String = folder.name) {
+    fun remove(context: Context, folder: File, appId: Long? = null) = remove(context, listOf(folder to appId))
+
+    /** Takes [games], each a folder and its app id if known, out of the library with one scan for all of them. */
+    fun remove(context: Context, games: List<Pair<File, Long?>>) {
         val app = context.applicationContext
         val started = android.os.SystemClock.elapsedRealtime()
-        val id = appId ?: SessionPrefs.addedGameStoredAppId(app, folder.path)
-        dropPendingLiveRestore(folder)
-        SessionPrefs.setAddedGameRemoved(app, folder.path, true)
-        LibraryCache.save(app, LibraryCache.load(app).filterNot { it.library == Library.ADDED && it.gameFiles?.path == folder.path })
-        Log.i(TAG, "games: remove $name took ${android.os.SystemClock.elapsedRealtime() - started}ms")
-        AddedGamesPublisher.later(app) { if (id != null) com.droiddeck.launcher.stores.SteamLiveShortcuts.remove(app, id) }
+        val ids = games.mapNotNull { (folder, appId) -> appId ?: SessionPrefs.addedGameStoredAppId(app, folder.path) }
+        for ((folder, _) in games) {
+            dropPendingLiveRestore(folder)
+            SessionPrefs.setAddedGameRemoved(app, folder.path, true)
+        }
+        val paths = games.map { it.first.path }.toSet()
+        LibraryCache.save(app, LibraryCache.load(app).filterNot { it.library == Library.ADDED && it.gameFiles?.path in paths })
+        Log.i(TAG, "games: remove ${games.joinToString { it.first.name }} took ${android.os.SystemClock.elapsedRealtime() - started}ms")
+        AddedGamesPublisher.later(app) { ids.forEach { com.droiddeck.launcher.stores.SteamLiveShortcuts.remove(app, it) } }
     }
 
     sealed class AddResult {
