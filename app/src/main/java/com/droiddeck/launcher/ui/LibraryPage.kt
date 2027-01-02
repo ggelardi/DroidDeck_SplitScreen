@@ -489,7 +489,8 @@ internal fun LibraryPage(
     val tags = if (soundMode || s.shortcutPicker) emptyList()
         else tagCounts(here.filter { it.installed || listUninstalled || source == LIBRARY_HIDDEN }, LibraryTags.byGame, pickedTags)
     val matching = here.filter {
-        (q.isEmpty() || it.title.lowercase().contains(q)) && keepsTags(pickedTags, LibraryTags.matchAll, LibraryTags.byGame[it.favoriteKey].orEmpty())
+        (q.isEmpty() || it.title.lowercase().contains(q)) &&
+            (pickedTags.isEmpty() || keepsTags(pickedTags, LibraryTags.matchesAll(source), LibraryTags.byGame[it.favoriteKey].orEmpty()))
     }
     val trackHits by produceState<List<SoundtrackIndex.Hit>>(emptyList(), soundMode, q, source, s.soundtracks) {
         if (!soundMode || q.isEmpty()) {
